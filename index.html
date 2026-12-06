@@ -94,6 +94,7 @@ const nm=r=>{if(!r||r==='cash')return 'Tunai';const[k,id]=r.split(':');const o=(
 const days=d=>{const n=new Date(),t=new Date(n.getFullYear(),n.getMonth(),n.getDate());const mk=(y,m)=>new Date(y,m,Math.min(+d||1,new Date(y,m+1,0).getDate()));let x=mk(t.getFullYear(),t.getMonth());if(x<t)x=mk(t.getFullYear(),t.getMonth()+1);return Math.round((x-t)/864e5)};
 
 // --- Paparan ---
+const cashOut=t=>{const s=t.src||'',d=t.dst||'';return (t.type==='expense'&&!s.startsWith('deb:'))||(t.type==='transfer'&&d.startsWith('deb:')&&!s.startsWith('deb:'))};
 const mtx=()=>S.tx.filter(t=>(t.date||'').startsWith(month)).sort((a,b)=>b.date.localeCompare(a.date));
 function txRow(t,del){const c=t.type==='income'?'pos':t.type==='expense'?'':'mu',s=t.type==='income'?'+':t.type==='expense'?'-':'';
  return `<div class="row"><div><b>${esc(t.title)}</b><span class="mu">${esc(t.cat)} · ${esc(t.date)} · ${esc(nm(t.src))}${t.type==='transfer'?' → '+esc(nm(t.dst)):''}</span></div><div style="display:flex;align-items:center;gap:6px"><span class="${c}" style="font-weight:600">${s}${rm(t.amt)}</span>${del?`<button class="ib d" data-a="delTx" data-id="${t.id}" aria-label="Padam transaksi">${ic('del',18)}</button>`:''}</div></div>`}
@@ -104,9 +105,9 @@ function donut(list){const ex={};list.filter(t=>t.type==='expense').forEach(t=>e
  return `<div class="card"><h2>Belanja ikut kategori</h2><div style="display:flex;align-items:center;gap:16px;margin-top:12px"><svg viewBox="0 0 100 100" width="120" height="120" style="transform:rotate(-90deg);flex-shrink:0" role="img" aria-label="Carta donat perbelanjaan">${arcs}</svg><div class="legend">${e.map(([n,v],i)=>`<span><span style="min-width:0;overflow:hidden;text-overflow:ellipsis"><i class="dot" style="background:${C[i]}"></i>${esc(n)}</span><span class="mu">${Math.round(v/tot*100)}%</span></span>`).join('')}</div></div></div>`}
 function home(){
  if(!S.acc.length&&!S.deb.length&&!S.tx.length)return `<div class="card empty"><h2 style="color:var(--tx)">Selamat datang</h2><p>Mulakan dengan menambah akaun bank, atau cuba dengan data contoh dahulu.</p><div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn" data-a="addAcc">Tambah akaun</button><button class="btn" data-a="seed">Data contoh</button></div></div>`;
- const L=mtx(),inc=L.filter(t=>t.type==='income').reduce((s,t)=>s+t.amt,0),exp=L.filter(t=>t.type==='expense').reduce((s,t)=>s+t.amt,0);
+ const L=mtx(),inc=L.filter(t=>t.type==='income').reduce((s,t)=>s+t.amt,0),exp=L.filter(cashOut).reduce((s,t)=>s+t.amt,0);
  const bills=S.deb.filter(d=>d.bal>0&&d.due).map(d=>({d,n:days(d.due)})).sort((a,b)=>a.n-b.n).slice(0,3);
- return `<div class="card hero"><div class="mu">Baki bersih bulan ini</div><div class="big">${rm(inc-exp)}</div><div class="two"><div><div class="mu">Masuk</div><b>${rm(inc)}</b></div><div><div class="mu">Keluar</div><b>${rm(exp)}</b></div></div></div>
+ return `<div class="card hero"><div class="mu">Baki bersih bulan ini</div><div class="big">${rm(inc-exp)}</div><div class="two"><div><div class="mu">Masuk</div><b>${rm(inc)}</b></div><div><div class="mu">Keluar (tunai/bank)</div><b>${rm(exp)}</b></div></div></div>
  ${bills.length?`<div class="card"><h2>Bil akan datang</h2>${bills.map(({d,n})=>`<div class="row"><div><b>${esc(d.name)}</b><span class="mu">${rm(d.pay||d.bal)}</span></div><span class="pill ${n<=3?'r':n<=7?'a':''}">${n===0?'Hari ini':n+' hari'}</span></div>`).join('')}</div>`:''}
  ${donut(L)}
  <div class="sec"><h2>Terkini</h2><button class="lnk" data-a="tab" data-id="tx">Lihat semua</button></div>
@@ -116,12 +117,18 @@ function accs(){const T=S.acc.reduce((s,a)=>s+a.bal,0);
  return `<div class="top" style="margin:0 0 12px"><div><h2>Akaun</h2><span class="mu">Jumlah ${rm(T)}</span></div><button class="btn" data-a="addAcc">+ Akaun</button></div>
  ${S.acc.map(a=>`<div class="card"><div class="row" style="padding:0"><div><b>${esc(a.name)}</b><div class="big" style="font-size:28px;margin:6px 0 0">${rm(a.bal)}</div></div><div style="display:flex;gap:8px"><button class="ib" data-a="editAcc" data-id="${a.id}" aria-label="Edit akaun">${ic('edit',18)}</button><button class="ib d" data-a="delAcc" data-id="${a.id}" aria-label="Padam akaun">${ic('del',18)}</button></div></div></div>`).join('')||'<div class="empty">Belum ada akaun.</div>'}
  <div style="display:flex;flex-direction:column;align-items:flex-start;margin-top:6px"><button class="lnk" data-a="bk">Sandaran &amp; pulih data</button><button class="lnk" data-a="imp">Import data dari app lama</button></div>`}
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const dm=s=>s.slice(8)+'/'+s.slice(5,7);
+function cyc(d){const st=parseInt(d.stmt)||0;if(!st)return '<span class="mu" style="display:block;margin-top:6px">Tetapkan tarikh penyata (Edit) untuk lihat swipe kitaran.</span>';
+ const n=new Date(),y=n.getFullYear(),m=n.getMonth(),[a,b]=n.getDate()<=st?[new Date(y,m-1,st+1),new Date(y,m,st)]:[new Date(y,m,st+1),new Date(y,m+1,st)];
+ const A=ymd(a),B=ymd(b),s=S.tx.filter(t=>t.type==='expense'&&t.src==='deb:'+d.id&&t.date>=A&&t.date<=B).reduce((x,t)=>x+t.amt,0);
+ return `<div class="row" style="border:0;padding:10px 0 0"><div><b>Jumlah swipe kitaran ini</b><span class="mu">${dm(A)} hingga ${dm(B)}</span></div><b>${rm(s)}</b></div>`}
 function debs(){const T=S.deb.reduce((s,d)=>s+d.bal,0),L=S.deb.filter(d=>d.kind===sub);
  return `<div class="card hero"><div class="mu">Jumlah hutang</div><div class="big" style="margin-bottom:0">${rm(T)}</div></div>
  <div class="seg">${Object.entries(KIND).map(([k,l])=>`<button class="${sub===k?'on':''}" data-a="sub" data-id="${k}">${l}</button>`).join('')}</div>
  <div style="text-align:right;margin-bottom:10px"><button class="btn" data-a="addDeb">+ ${KIND[sub]}</button></div>
  ${L.map(d=>{const p=d.limit?Math.min(100,Math.round(d.bal/d.limit*100)):0;return `<div class="card"><div class="row" style="padding:0"><div><b>${esc(d.name)}</b><span class="mu">${d.due?'Due '+esc(d.due)+'hb':''}${d.pay?' · '+rm(d.pay)+' sebulan':''}</span></div><b class="neg" style="font-size:17px">${rm(d.bal)}</b></div>
- ${d.limit?`<div class="bar"><i style="width:${p}%"></i></div><span class="mu">Limit digunakan ${p}% · baki limit ${rm(Math.max(0,d.limit-d.bal))}</span>`:''}
+ ${d.limit?`<div class="bar"><i style="width:${p}%"></i></div><span class="mu">Limit digunakan ${p}% · baki limit ${rm(Math.max(0,d.limit-d.bal))}</span>`:''}${d.kind==='card'?cyc(d):''}
  <div class="row" style="border:0;padding:12px 0 0"><button class="btn" data-a="pay" data-id="${d.id}"${d.bal<=0?' disabled style="opacity:.45"':''}>${d.bal<=0?'Lunas':'Bayar'}</button><div style="display:flex;gap:8px"><button class="ib" data-a="editDeb" data-id="${d.id}" aria-label="Edit">${ic('edit',18)}</button><button class="ib d" data-a="delDeb" data-id="${d.id}" aria-label="Padam">${ic('del',18)}</button></div></div></div>`}).join('')||`<div class="empty">Belum ada ${KIND[sub].toLowerCase()}.</div>`}`}
 function render(){
  const sub0={home:'Ringkasan kewangan anda',tx:'Semua rekod',acc:'Duit anda',deb:'Kad, BNPL &amp; pinjaman'}[tab];
@@ -157,8 +164,8 @@ function txSheet(){
  f.addEventListener('change',e=>{if(e.target.name==='type')fill();else if(e.target.name==='src'&&f.type.value==='transfer'){const v=f.dst.value;f.dst.innerHTML=opts([...base(),...S.deb.map(d=>['deb:'+d.id,d.name+' (bayar hutang)'])].filter(x=>x[0]!==f.src.value));if([...f.dst.options].some(o=>o.value===v))f.dst.value=v}});fill()}
 function accSheet(a){sheet(a?'Kemaskini akaun':'Tambah akaun',fld('Nama bank / e-wallet','name',a?a.name:'','required placeholder="Cth: Maybank"')+fld('Baki semasa (RM)','bal',a?a.bal:'0','type="number" step="0.01" required inputmode="decimal"'),d=>{
  if(a){a.name=d.name.trim();a.bal=parseFloat(d.bal)||0}else S.acc.push({id:uid(),name:d.name.trim(),bal:parseFloat(d.bal)||0})})}
-function debSheet(x){const k=x?x.kind:sub;const f=sheet(x?'Kemaskini':'Tambah '+KIND[k].toLowerCase(),`<label class="f">Jenis<select name="kind">${opts(Object.entries(KIND))}</select></label>`+fld('Nama','name',x?x.name:'','required placeholder="Cth: Maybank / SPayLater"')+fld('Baki hutang (RM)','bal',x?x.bal:'','type="number" step="0.01" required inputmode="decimal"')+`<div id="lm">${fld('Had limit (RM)','limit',x&&x.limit||'','type="number" step="0.01" inputmode="decimal"')}</div>`+fld('Tarikh due (hari dalam bulan)','due',x?x.due:'','type="number" min="1" max="31"')+fld('Bayaran bulanan (RM, pilihan)','pay',x&&x.pay||'','type="number" step="0.01" inputmode="decimal"'),d=>{
-  const o={kind:d.kind,name:d.name.trim(),bal:parseFloat(d.bal)||0,limit:d.kind==='card'?parseFloat(d.limit)||0:0,due:d.due,pay:parseFloat(d.pay)||0};
+function debSheet(x){const k=x?x.kind:sub;const f=sheet(x?'Kemaskini':'Tambah '+KIND[k].toLowerCase(),`<label class="f">Jenis<select name="kind">${opts(Object.entries(KIND))}</select></label>`+fld('Nama','name',x?x.name:'','required placeholder="Cth: Maybank / SPayLater"')+fld('Baki hutang (RM)','bal',x?x.bal:'','type="number" step="0.01" required inputmode="decimal"')+`<div id="lm">${fld('Had limit (RM)','limit',x&&x.limit||'','type="number" step="0.01" inputmode="decimal"')}${fld('Tarikh penyata (hari dalam bulan)','stmt',x&&x.stmt||'','type="number" min="1" max="31"')}</div>`+fld('Tarikh due (hari dalam bulan)','due',x?x.due:'','type="number" min="1" max="31"')+fld('Bayaran bulanan (RM, pilihan)','pay',x&&x.pay||'','type="number" step="0.01" inputmode="decimal"'),d=>{
+  const o={kind:d.kind,name:d.name.trim(),bal:parseFloat(d.bal)||0,limit:d.kind==='card'?parseFloat(d.limit)||0:0,stmt:d.kind==='card'?d.stmt:'',due:d.due,pay:parseFloat(d.pay)||0};
   if(x)Object.assign(x,o);else{S.deb.push({id:uid(),...o});sub=d.kind}});
  f.kind.value=k;const t=()=>$('#lm').hidden=f.kind.value!=='card';f.kind.onchange=t;t()}
 function paySheet(d){sheet('Bayar: '+esc(d.name),`<input class="amt" name="amt" type="number" step="0.01" min="0.01" inputmode="decimal" value="${d.pay||d.bal}" required aria-label="Amaun (RM)"><label class="f">Bayar menggunakan<select name="src">${opts(base())}</select></label>`,f=>{
@@ -167,7 +174,7 @@ function bkSheet(){const f=sheet('Sandaran data',`<p class="mu">Salin teks ini d
  const j=JSON.parse(d.j);if(!j.acc||!j.deb||!j.tx)throw 0;S=j},'Pulih');}
 function conv(o){const n=x=>parseFloat(x)||0,M=r=>{if(!r||r==='cash')return 'cash';const i=r.indexOf('_');return (r.slice(0,i)==='acc'?'acc:':'deb:')+r.slice(i+1)},C=o.cards||[];
  return {acc:(o.accounts||[]).map(a=>({id:a.id,name:a.bankName||'Akaun',bal:n(a.balance)})),
- deb:[...C.map(c=>({id:c.id,kind:'card',name:c.bank,bal:n(c.currentBalance),limit:n(c.creditLimit),due:String(c.dueDay||''),pay:0})),
+ deb:[...C.map(c=>({id:c.id,kind:'card',name:c.bank,bal:n(c.currentBalance),limit:n(c.creditLimit),stmt:String(c.statementDay||''),due:String(c.dueDay||''),pay:0})),
  ...(o.bnpls||[]).map(b=>({id:b.id,kind:'bnpl',name:b.platform,bal:n(b.remainingAmount),limit:0,due:String(b.dueDay||''),pay:0})),
  ...(o.debts||[]).map(d=>({id:d.id,kind:'loan',name:d.name,bal:n(d.remainingAmount),limit:0,due:String(d.dueDay||''),pay:n(d.monthlyPayment)})),
  ...(o.installments||[]).map(i=>{const c=C.find(x=>x.id===i.cardId);return {id:'i'+i.id,kind:'loan',name:'Ansuran: '+i.name,bal:Math.max(0,n(i.totalMonths)-n(i.monthsPaid))*n(i.monthlyAmount),limit:0,due:String(c?c.dueDay:''),pay:n(i.monthlyAmount)}})],
@@ -177,7 +184,7 @@ function impSheet(){sheet('Import data app lama','<p class="mu">Tampal teks dari
  if(!o.transactions&&!o.accounts&&!o.cards){toast('Format tidak dikenali.','err');return false}
  S=conv(o);toast('Berjaya import '+S.tx.length+' transaksi')},'Import')}
 function seed(){const m=month,A=uid(),B=uid(),C=uid(),D=uid(),E=uid();
- S={acc:[{id:A,name:'Maybank',bal:3250},{id:B,name:'TNG eWallet',bal:120.5}],deb:[{id:C,kind:'card',name:'Kad CIMB',bal:850,limit:5000,due:'5',pay:0},{id:D,kind:'bnpl',name:'SPayLater',bal:312.4,limit:0,due:'10',pay:0},{id:E,kind:'loan',name:'Pinjaman Kereta',bal:14200,limit:0,due:'1',pay:640}],
+ S={acc:[{id:A,name:'Maybank',bal:3250},{id:B,name:'TNG eWallet',bal:120.5}],deb:[{id:C,kind:'card',name:'Kad CIMB',bal:850,limit:5000,stmt:'15',due:'5',pay:0},{id:D,kind:'bnpl',name:'SPayLater',bal:312.4,limit:0,due:'10',pay:0},{id:E,kind:'loan',name:'Pinjaman Kereta',bal:14200,limit:0,due:'1',pay:640}],
  tx:[{type:'income',amt:3200,title:'Gaji',cat:'Gaji',src:'acc:'+A,d:'01'},{type:'expense',amt:850,title:'Sewa bilik',cat:'Bil',src:'acc:'+A,d:'02'},{type:'expense',amt:46.5,title:'Pasar raya',cat:'Makanan',src:'acc:'+A,d:'03'},{type:'expense',amt:18,title:'Grab',cat:'Transport',src:'acc:'+B,d:'03'},{type:'expense',amt:62,title:'Makan malam',cat:'Makanan',src:'deb:'+C,d:'04'}].map(t=>({id:uid(),dst:'',date:m+'-'+t.d,...t}))};save();render()}
 
 // --- Acara ---
