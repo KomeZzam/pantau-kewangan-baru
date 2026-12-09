@@ -89,7 +89,8 @@ const uid=()=>Math.random().toString(36).slice(2,9);
 const pad=n=>String(n).padStart(2,'0');
 const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const todayS=()=>ymd(new Date());
-const KIND={card:'Kad kredit',bnpl:'BNPL',loan:'Pinjaman'};
+const KIND={card:'Kad kredit',bnpl:'BNPL',loan:'Pinjaman',plan:'Ansuran kad'};
+const PTYPES=['EPP','Easy Cash','Balance Transfer','Lain-lain'];
 const ICO={home:'M3 11l9-8 9 8v10H3z',tx:'M4 6h16M4 12h16M4 18h10',acc:'M3 10h18M5 10v8M10 10v8M14 10v8M19 10v8M3 20h18M3 7l9-4 9 4',deb:'M3 7h18v12H3zM3 11h18',plus:'M12 5v14M5 12h14',edit:'M4 20h4L19 9l-4-4L4 16z',del:'M5 7h14M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3',chevR:'M9 6l6 6-6 6',chevD:'M6 9l6 6 6-6',chevU:'M18 15l-6-6-6 6'};
 const ic=(n,s=22)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICO[n]}"/></svg>`;
 let S={acc:[],deb:[],tx:[]},tab='home',sub='card',month='',tt;
@@ -103,6 +104,7 @@ function range(k){const c=cfg(),s=c.start||1,[y,m]=k.split('-').map(Number),m0=m
 function curKey(){const n=new Date(),t=ymd(n),k0=n.getFullYear()+'-'+pad(n.getMonth()+1);for(const d of [0,1,-1]){const k=nk(k0,d),[a,b]=range(k);if(t>=a&&t<=b)return k}return k0}
 try{const r=localStorage.getItem('pk1');if(r)S=JSON.parse(r)}catch(e){}
 S.acc=Array.isArray(S.acc)?S.acc:[];S.deb=Array.isArray(S.deb)?S.deb:[];S.tx=Array.isArray(S.tx)?S.tx:[];
+S.deb.forEach(x=>{if(x&&x.kind==='bnpl')syncBnpl(x); if(x&&x.kind==='plan')syncPlan(x)});
 month=curKey();
 const save=()=>{try{localStorage.setItem('pk1',JSON.stringify(S))}catch(e){}};
 const toast=(m,t='ok')=>{const e=$('#ts');e.textContent=m;e.className='on '+t;clearTimeout(tt);tt=setTimeout(()=>e.className='',3000)};
@@ -122,6 +124,13 @@ function syncBnpl(d){
  d.pay=unp.length?Number(unp[0].amt)||0:0;
  if(unp.length&&unp[0].due)d.due=String(parseInt(unp[0].due.split('-')[2],10)||d.due||'');
 }
+function syncPlan(d){
+ if(!d||d.kind!=='plan')return;
+ const m=Math.max(0,parseInt(d.monthsLeft)||0);
+ const p=Math.max(0,Number(d.pay)||0);
+ d.monthsLeft=m;d.pay=p;
+ if(!d.balManual)d.bal=Number((m*p).toFixed(2));
+}
 
 // --- Baki ---
 function adj(ref,a,dir){if(!ref||ref==='cash')return;const[k,id]=ref.split(':');const o=(k==='acc'?S.acc:S.deb).find(x=>x.id===id);if(!o)return;
@@ -137,6 +146,7 @@ function apply(t,rev){const f=x=>rev?(x==='in'?'out':'in'):x,a=t.amt;
  }
 }
 const nm=r=>{if(!r||r==='cash')return 'Tunai';const[k,id]=r.split(':');const o=(k==='acc'?S.acc:S.deb).find(x=>x.id===id);return o?o.name:'(dipadam)'};
+const cardName=id=>{const c=S.deb.find(x=>x.id===id&&x.kind==='card');return c?c.name:''};
 const days=d=>{const n=new Date(),t=new Date(n.getFullYear(),n.getMonth(),n.getDate());const mk=(y,m)=>new Date(y,m,Math.min(+d||1,new Date(y,m+1,0).getDate()));let x=mk(t.getFullYear(),t.getMonth());if(x<t)x=mk(t.getFullYear(),t.getMonth()+1);return Math.round((x-t)/864e5)};
 
 // --- Paparan ---
@@ -209,14 +219,22 @@ function bnplStmtBox(d){
   }).join(''):`<div class="empty" style="padding:16px 4px">Tiada penyata ${curTab==='unpaid'?'belum dibayar':'sudah dibayar'}.</div>`}
  </div>`:''}`;
 }
-function debs(){const T=S.deb.reduce((s,d)=>s+Number(d.bal||0),0),L=S.deb.filter(d=>d.kind===sub);
- return `<div class="card hero"><div class="mu">Jumlah hutang</div><div class="big" style="margin-bottom:0">${rm(T)}</div></div>
+function planList(L){const rows=L.filter(d=>Number(d.pay)>0||Number(d.bal)>0);
+ if(!rows.length)return '';
+ const sum=rows.reduce((s,d)=>s+Number(d.pay||0),0);
+ return `<div class="card"><h2>Komitmen ansuran bulanan</h2>${rows.map(d=>`<div class="row"><div><b>${esc(d.name)}</b><span class="mu">${esc(d.planType||'Ansuran')}${d.cardId?(' · '+esc(cardName(d.cardId)||'Kad')):''}${d.monthsLeft?` · ${d.monthsLeft} bulan lagi`:''}</span></div><b>${rm(d.pay||0)}</b></div>`).join('')}<div class="row"><div><b>Jumlah sebulan</b></div><b class="pos">${rm(sum)}</b></div></div>`}
+function debs(){const T=S.deb.reduce((s,d)=>s+(d.kind==='plan'&&d.includeInDebt===false?0:Number(d.bal||0)),0),L=S.deb.filter(d=>d.kind===sub);
+ const planNote=sub==='plan'?`<p class="mu" style="margin:0 0 10px">Tip: Jika baki ansuran sudah termasuk dalam baki kad sebenar, biarkan "Kira dalam jumlah hutang" dimatikan untuk elak kira dua kali.</p>`:'';
+ return `<div class="card hero"><div class="mu">Jumlah hutang</div><div class="big" style="margin-bottom:0">${rm(T)}</div><div class="mu">Ansuran kad yang tidak ditanda "kira dalam jumlah hutang" tidak dimasukkan.</div></div>
  <div class="seg">${Object.entries(KIND).map(([k,l])=>`<button class="${sub===k?'on':''}" data-a="sub" data-id="${k}">${l}</button>`).join('')}</div>
  ${sub==='bnpl'?bnplList(L):''}
+ ${sub==='plan'?planList(L):''}
+ ${planNote}
  <div style="text-align:right;margin-bottom:10px"><button class="btn" data-a="addDeb">+ ${KIND[sub]}</button></div>
- ${L.map(d=>{const p=d.limit?Math.min(100,Math.round(Number(d.bal||0)/Number(d.limit)*100)):0;return `<div class="card"><div class="row" style="padding:0"><div><b>${esc(d.name)}</b><span class="mu">${d.due?'Due '+esc(d.due)+'hb':''}${d.pay?' · Bayaran bulanan '+rm(d.pay):''}</span></div><b class="neg" style="font-size:17px">${rm(d.bal)}</b></div>
+ ${L.map(d=>{const p=d.limit?Math.min(100,Math.round(Number(d.bal||0)/Number(d.limit)*100)):0;const linked=d.kind==='plan'?cardName(d.cardId):'';return `<div class="card"><div class="row" style="padding:0"><div><b>${esc(d.name)}</b><span class="mu">${d.kind==='plan'?esc(d.planType||'Ansuran')+(linked?' · '+esc(linked):'')+(d.includeInDebt===false?' · Tidak kira jumlah hutang':' · Kira jumlah hutang'):''}${d.due?' · Due '+esc(d.due)+'hb':''}${d.pay?' · Bulanan '+rm(d.pay):''}${d.kind==='plan'&&d.monthsLeft?` · ${d.monthsLeft} bulan lagi`:''}</span></div><b class="neg" style="font-size:17px">${rm(d.bal)}</b></div>
  ${d.limit?`<div class="bar"><i style="width:${p}%"></i></div><span class="mu">Limit digunakan ${p}% · baki limit ${rm(Math.max(0,Number(d.limit)-Number(d.bal||0)))}</span>`:''}${d.kind==='card'?cyc(d):''}${d.kind==='bnpl'?bnplStmtBox(d):''}
- <div class="row" style="border:0;padding:12px 0 0"><button class="btn" data-a="pay" data-id="${esc(d.id)}"${Number(d.bal)<=0?' disabled style="opacity:.45"':''}>${Number(d.bal)<=0?'Lunas':'Bayar'}</button><div style="display:flex;gap:8px"><button class="ib" data-a="editDeb" data-id="${esc(d.id)}" aria-label="Edit">${ic('edit',18)}</button><button class="ib d" data-a="delDeb" data-id="${esc(d.id)}" aria-label="Padam">${ic('del',18)}</button></div></div></div>`}).join('')||`<div class="empty">Belum ada ${KIND[sub].toLowerCase()}.</div>`}`}
+ ${d.kind==='plan'?`<div class="row" style="border:0;padding:10px 0 0"><div><b>Baki komitmen</b><span class="mu">${d.monthsLeft||0} bulan × ${rm(d.pay||0)}</span></div><span class="pill ${d.includeInDebt===false?'':'a'}">${d.includeInDebt===false?'Jejak sahaja':'Masuk hutang'}</span></div>`:''}
+ <div class="row" style="border:0;padding:12px 0 0"><div style="display:flex;gap:8px;flex-wrap:wrap">${d.kind==='plan'?`<button class="btn" data-a="planPaid" data-id="${esc(d.id)}"${Number(d.monthsLeft)<=0||Number(d.bal)<=0?' disabled style="opacity:.45"':''}>Tanda 1 bulan dibayar</button>`:`<button class="btn" data-a="pay" data-id="${esc(d.id)}"${Number(d.bal)<=0?' disabled style="opacity:.45"':''}>${Number(d.bal)<=0?'Lunas':'Bayar'}</button>`}</div><div style="display:flex;gap:8px"><button class="ib" data-a="editDeb" data-id="${esc(d.id)}" aria-label="Edit">${ic('edit',18)}</button><button class="ib d" data-a="delDeb" data-id="${esc(d.id)}" aria-label="Padam">${ic('del',18)}</button></div></div></div>`}).join('')||`<div class="empty">Belum ada ${KIND[sub].toLowerCase()}.</div>`}`}
 function render(){
  const sub0={home:'Ringkasan kewangan anda',tx:'Semua rekod',acc:'Duit anda',deb:'Kad, BNPL &amp; pinjaman'}[tab];
  $('#m').innerHTML=`<div class="top"><div><h1>Pantau Kewangan</h1>${tab==='home'||tab==='tx'?`<button class="lnk" data-a="cyc" style="min-height:32px;padding:0;text-align:left">${rl()} · Ubah</button>`:`<span class="mu">${sub0}</span>`}</div><input type="month" id="mo" value="${month}" aria-label="Pilih bulan"></div>`+({home,tx:txs,acc:accs,deb:debs}[tab])();
@@ -278,11 +296,36 @@ function txSheet(ed){
  fill(true)}
 function accSheet(a){sheet(a?'Kemaskini akaun':'Tambah akaun',fld('Nama bank / e-wallet','name',a?a.name:'','required placeholder="Cth: Maybank"')+fld('Baki semasa (RM)','bal',a?a.bal:'0','type="number" step="0.01" required inputmode="decimal"'),d=>{
  if(a){a.name=d.name.trim();a.bal=parseFloat(d.bal)||0}else S.acc.push({id:uid(),name:d.name.trim(),bal:parseFloat(d.bal)||0})})}
-function debSheet(x){const k=x?x.kind:sub;const f=sheet(x?'Kemaskini':'Tambah '+KIND[k].toLowerCase(),`<label class="f">Jenis<select name="kind">${opts(Object.entries(KIND))}</select></label>`+fld('Nama','name',x?x.name:'','required placeholder="Cth: Maybank / SPayLater"')+fld('Baki hutang (RM)','bal',x?x.bal:'','type="number" step="0.01" required inputmode="decimal"')+`<div id="lm">${fld('Had limit (RM)','limit',x&&x.limit||'','type="number" step="0.01" inputmode="decimal"')}${fld('Tarikh penyata (hari dalam bulan)','stmt',x&&x.stmt||'','type="number" min="1" max="31"')}</div>`+fld('Tarikh due (hari dalam bulan)','due',x?x.due:'','type="number" min="1" max="31"')+fld('Bayaran bulanan (RM, pilihan)','pay',x&&x.pay||'','type="number" step="0.01" inputmode="decimal"'),d=>{
-  const o={kind:d.kind,name:d.name.trim(),bal:parseFloat(d.bal)||0,limit:d.kind==='card'?parseFloat(d.limit)||0:0,stmt:d.kind==='card'?d.stmt:'',due:d.due,pay:parseFloat(d.pay)||0};
-  if(x){Object.assign(x,o);if(x.kind==='bnpl'&&!Array.isArray(x.stmts))x.stmts=[]}
-  else{S.deb.push({id:uid(),...o,stmts:d.kind==='bnpl'?[]:undefined});sub=d.kind}});
- f.kind.value=k;const t=()=>$('#lm').hidden=f.kind.value!=='card';f.kind.onchange=t;t()}
+function debSheet(x){const k=x?x.kind:sub;const cardOpts=[['','Tiada / tidak pautkan'],...S.deb.filter(d=>d.kind==='card'&&(!x||d.id!==x.id)).map(d=>[d.id,d.name])];
+ const f=sheet(x?'Kemaskini':'Tambah '+KIND[k].toLowerCase(),
+  `<label class="f">Jenis<select name="kind">${opts(Object.entries(KIND))}</select></label>`+
+  fld('Nama','name',x?x.name:'','required placeholder="Cth: Maybank / SPayLater / EPP iPhone"')+
+  `<div id="lp"><label class="f">Jenis pelan<select name="planType">${opts(PTYPES.map(p=>[p,p]))}</select></label>
+   <label class="f">Kad berkaitan (pilihan)<select name="cardId">${opts(cardOpts)}</select></label></div>`+
+  `<div id="lb">${fld('Baki hutang / baki tertunggak (RM)','bal',x&&x.bal!==''&&x.bal!=null?x.bal:'','type="number" step="0.01" inputmode="decimal"')}</div>`+
+  `<div id="lm">${fld('Had limit (RM)','limit',x&&x.limit||'','type="number" step="0.01" inputmode="decimal"')}${fld('Tarikh penyata (hari dalam bulan)','stmt',x&&x.stmt||'','type="number" min="1" max="31"')}</div>`+
+  fld('Tarikh due (hari dalam bulan)','due',x?x.due:'','type="number" min="1" max="31"')+
+  fld('Bayaran bulanan (RM)','pay',x&&x.pay||'','type="number" step="0.01" inputmode="decimal"')+
+  `<div id="lpl">${fld('Bulan berbaki','monthsLeft',x&&x.monthsLeft!=null?x.monthsLeft:'','type="number" min="0" step="1" inputmode="numeric"')}
+   <label class="f" style="display:flex;align-items:center;gap:10px;margin-top:12px"><input type="checkbox" name="includeInDebt" value="1" style="width:20px;height:20px;margin:0;flex:0 0 20px"> <span style="color:var(--tx);font-size:14px">Kira dalam jumlah hutang</span></label>
+   <p class="mu" style="margin:8px 0 0">Lalai: tidak dikira (elak double count bila baki kad sebenar sudah termasuk ansuran). Jika baki dibiarkan kosong, sistem kira automatik: bayaran bulanan × bulan berbaki.</p></div>`,
+  d=>{
+  const kind=d.kind;
+  const pay=parseFloat(d.pay)||0;
+  const monthsLeft=kind==='plan'?Math.max(0,parseInt(d.monthsLeft)||0):0;
+  const autoBal=Number((pay*monthsLeft).toFixed(2));
+  const balRaw=d.bal!==''?parseFloat(d.bal):NaN;
+  const balManual=kind==='plan'&&d.bal!==''&&Number.isFinite(balRaw)&&Math.abs(balRaw-autoBal)>0.005;
+  const o={kind,name:d.name.trim(),bal:kind==='plan'?(balManual?balRaw:autoBal):(Number.isFinite(balRaw)?balRaw:0),limit:kind==='card'?parseFloat(d.limit)||0:0,stmt:kind==='card'?(d.stmt||''):'',due:d.due||'',pay,
+   planType:kind==='plan'?(d.planType||'EPP'):'',cardId:kind==='plan'?(d.cardId||''):'',monthsLeft,includeInDebt:kind==='plan'?!!d.includeInDebt:false,balManual:kind==='plan'?balManual:false};
+  if(x){Object.assign(x,o);if(x.kind==='bnpl'&&!Array.isArray(x.stmts))x.stmts=[];if(x.kind!=='bnpl')delete x.stmts;if(x.kind!=='plan'){delete x.planType;delete x.cardId;delete x.monthsLeft;delete x.includeInDebt;delete x.balManual;}}
+  else{S.deb.push({id:uid(),...o,stmts:kind==='bnpl'?[]:undefined});sub=kind}});
+ f.kind.value=k;
+ if(x&&x.kind==='plan'){f.planType.value=x.planType||'EPP';f.cardId.value=x.cardId||'';f.includeInDebt.checked=!!x.includeInDebt}
+ const t=()=>{const v=f.kind.value;$('#lm').hidden=v!=='card';$('#lp').hidden=v!=='plan';$('#lpl').hidden=v!=='plan';
+  const balLbl=$('#lb').querySelector('label'); if(balLbl) balLbl.firstChild.textContent=v==='plan'?'Baki tertunggak (RM, kosongkan untuk auto kira)':'Baki hutang / baki tertunggak (RM)';
+  f.bal.required=v!=='plan';f.pay.required=v==='plan';};
+ f.kind.onchange=t;t()}
 function paySheet(d,st){
  const srcOpts=d.kind==='bnpl'?[...base(),...S.deb.filter(x=>x.kind==='card'&&x.id!==d.id).map(x=>['deb:'+x.id,x.name+' (kad kredit)'])]:base();
  const defAmt=st?st.amt:(d.pay||d.bal);
@@ -363,7 +406,7 @@ function bkSheet(){
     const j=JSON.parse(String(rd.result||''));
     if(!Array.isArray(j.acc)||!Array.isArray(j.deb)||!Array.isArray(j.tx))throw 0;
     S=j;S.acc=Array.isArray(S.acc)?S.acc:[];S.deb=Array.isArray(S.deb)?S.deb:[];S.tx=Array.isArray(S.tx)?S.tx:[];S.cfg=S.cfg&&typeof S.cfg==='object'?S.cfg:{start:1,ov:{}};
-    S.deb.forEach(x=>{if(x&&x.kind==='bnpl')syncBnpl(x)});
+    S.deb.forEach(x=>{if(x&&x.kind==='bnpl')syncBnpl(x); if(x&&x.kind==='plan')syncPlan(x)});
     save();month=curKey();closeSh();render();toast('Data berjaya dipulihkan');
    }catch(e){toast('Fail sandaran tidak sah.','err')}
   };
@@ -390,6 +433,7 @@ document.addEventListener('click',e=>{
  else if(a==='addAcc')accSheet();else if(a==='editAcc'){const x=A();if(x)accSheet(x)}
  else if(a==='addDeb')debSheet();else if(a==='editDeb'){const x=D();if(x)debSheet(x)}
  else if(a==='pay'){const d=D();if(!d)return;const unp=d.kind==='bnpl'&&Array.isArray(d.stmts)?d.stmts.filter(s=>!s.paid).sort((x,y)=>(x.due||'').localeCompare(y.due||'')):[];paySheet(d,unp[0]||null)}
+ else if(a==='planPaid'){const d=D();if(!d||d.kind!=='plan')return;const m=Math.max(0,parseInt(d.monthsLeft)||0);if(m<=0){toast('Ansuran sudah selesai.');return}d.monthsLeft=m-1;d.balManual=false;syncPlan(d);save();render();toast('1 bulan ditanda dibayar (rekod komitmen dikemas kini)');}
  else if(a==='togStmt'){openStmt[id]=!openStmt[id];render()}
  else if(a==='sTab'){stmtTab[id]=t.dataset.v;render()}
  else if(a==='addStmt'){const d=D();if(d)addStmtSheet(d)}
