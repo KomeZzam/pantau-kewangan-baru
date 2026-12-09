@@ -48,6 +48,7 @@ input:focus,select:focus{outline:2px solid var(--ac);outline-offset:1px}
 .b1{background:var(--ac);color:#fff;border:0;min-height:48px;border-radius:12px;font-weight:700;flex:1}
 .b2{background:var(--in);border:0;min-height:48px;border-radius:12px;font-weight:600;flex:1}
 .empty{text-align:center;padding:28px 8px;color:var(--mu)}
+.ft{text-align:center;margin-top:28px;padding-top:12px;color:var(--mu);font-size:12.5px}
 nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:0 8px env(safe-area-inset-bottom,0px);z-index:5}
 nav div{max-width:480px;margin:0 auto;height:64px;display:flex;align-items:center;justify-content:space-around}
 nav button{flex:1;min-height:48px;background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:600;color:var(--mu)}
@@ -69,7 +70,7 @@ textarea{width:100%;min-height:120px;background:var(--in);color:var(--tx);border
 </style>
 </head>
 <body>
-<div id="app"><div id="m"></div></div>
+<div id="app"><div id="m"></div><footer class="ft">Made by KoMeZ</footer></div>
 <nav><div id="nv"></div></nav>
 <div id="sh"></div><div id="dlg"></div><div id="ts" role="status"></div>
 <script>
@@ -108,10 +109,10 @@ const days=d=>{const n=new Date(),t=new Date(n.getFullYear(),n.getMonth(),n.getD
 const cashOut=t=>{const s=t.src||'',d=t.dst||'';return (t.type==='expense'&&!s.startsWith('deb:'))||(t.type==='transfer'&&d.startsWith('deb:')&&!s.startsWith('deb:'))};
 const mtx=()=>{const[a,b]=range(month);return S.tx.filter(t=>(t.date||'')>=a&&(t.date||'')<=b).sort((x,y)=>y.date.localeCompare(x.date))};
 const rl=()=>{const[a,b]=range(month);return dm(a)+' hingga '+dm(b)};
-function txRow(t,del){
+function txRow(t,act){
  const c=t.type==='income'?'pos':t.type==='expense'?'':'mu';
  const s=t.type==='income'?'+':t.type==='expense'?'-':'';
- return `<div class="row"><div><b>${esc(t.title)}</b><span class="tx-amt ${c}">${s}${rm(t.amt)}</span><span class="mu" style="display:block">${esc(t.cat)} · ${esc(t.date)} · ${esc(nm(t.src))}${t.type==='transfer'?' → '+esc(nm(t.dst)):''}</span></div>${del?`<div style="display:flex;align-items:center;gap:6px"><button class="ib d" data-a="delTx" data-id="${t.id}" aria-label="Padam transaksi">${ic('del',18)}</button></div>`:''}</div>`
+ return `<div class="row"><div><b>${esc(t.title)}</b><span class="tx-amt ${c}">${s}${rm(t.amt)}</span><span class="mu" style="display:block">${esc(t.cat)} · ${esc(t.date)} · ${esc(nm(t.src))}${t.type==='transfer'?' → '+esc(nm(t.dst)):''}</span></div>${act?`<div style="display:flex;align-items:center;gap:6px"><button class="ib" data-a="editTx" data-id="${t.id}" aria-label="Edit transaksi">${ic('edit',18)}</button><button class="ib d" data-a="delTx" data-id="${t.id}" aria-label="Padam transaksi">${ic('del',18)}</button></div>`:''}</div>`
 }
 function donut(list){const ex={};list.filter(t=>t.type==='expense').forEach(t=>ex[t.cat||'Lain']=(ex[t.cat||'Lain']||0)+t.amt);
  const e=Object.entries(ex).sort((a,b)=>b[1]-a[1]).slice(0,5),tot=e.reduce((s,x)=>s+x[1],0);if(!tot)return '';
@@ -161,32 +162,40 @@ const opts=l=>l.map(([v,t])=>`<option value="${v}">${esc(t)}</option>`).join('')
 const base=()=>[['cash','Tunai'],...S.acc.map(a=>['acc:'+a.id,a.name])];
 const fld=(l,n,v='',x='')=>`<label class="f">${l}<input name="${n}" value="${esc(v)}" ${x}></label>`;
 
-function txSheet(){
- const f=sheet('Tambah transaksi',`<div class="seg"><label><input type="radio" name="type" value="expense" checked><span>Belanja</span></label><label><input type="radio" name="type" value="income"><span>Masuk</span></label><label><input type="radio" name="type" value="transfer"><span>Pindah</span></label></div>
- <input class="amt" name="amt" type="number" step="0.01" min="0.01" inputmode="decimal" placeholder="0.00" required aria-label="Amaun (RM)">
- ${fld('Tajuk','title','','required placeholder="Cth: Nasi lemak / Cash rebate"')}
+function txSheet(ed){
+ const ty0=ed?ed.type:'expense';
+ const f=sheet(ed?'Kemaskini transaksi':'Tambah transaksi',`<div class="seg"><label><input type="radio" name="type" value="expense"${ty0==='expense'?' checked':''}><span>Belanja</span></label><label><input type="radio" name="type" value="income"${ty0==='income'?' checked':''}><span>Masuk</span></label><label><input type="radio" name="type" value="transfer"${ty0==='transfer'?' checked':''}><span>Pindah</span></label></div>
+ <input class="amt" name="amt" type="number" step="0.01" min="0.01" inputmode="decimal" value="${ed?ed.amt:''}" placeholder="0.00" required aria-label="Amaun (RM)">
+ ${fld('Tajuk','title',ed?ed.title:'','required placeholder="Cth: Nasi lemak / Cash rebate"')}
  <label class="f" id="ls">Dibayar guna<select name="src"></select></label><label class="f" id="ld" hidden>Pindah ke<select name="dst"></select></label>
- <label class="f">Kategori<input name="cat" value="Makanan" list="cl"></label><datalist id="cl"><option>Makanan<option>Transport<option>Bil<option>Belanja<option>Hiburan<option>Gaji<option>Cash Rebate<option>Pindahan</datalist>
- ${fld('Tarikh','date',todayS(),'type="date"')}`,d=>{
+ <label class="f">Kategori<input name="cat" value="${esc(ed?ed.cat:'Makanan')}" list="cl"></label><datalist id="cl"><option>Makanan<option>Transport<option>Bil<option>Belanja<option>Hiburan<option>Gaji<option>Cash Rebate<option>Pindahan<option>Bayaran hutang</datalist>
+ ${fld('Tarikh','date',ed?ed.date:todayS(),'type="date"')}`,d=>{
   const a=parseFloat(d.amt);if(!(a>0))return false;
   if(d.type==='transfer'&&(d.dst===d.src||!d.dst)){toast('Pilih sumber dan destinasi yang berbeza.','err');return false}
-  const t={id:uid(),type:d.type,amt:a,title:d.title.trim(),cat:d.cat.trim()||'Lain',date:d.date||todayS(),src:d.src,dst:d.type==='transfer'?d.dst:''};S.tx.push(t);apply(t)});
- const fill=()=>{
+  if(ed)apply(ed,1);
+  const t={id:ed?ed.id:uid(),type:d.type,amt:a,title:d.title.trim(),cat:d.cat.trim()||'Lain',date:d.date||todayS(),src:d.src,dst:d.type==='transfer'?d.dst:''};
+  if(ed){Object.assign(ed,t);toast('Transaksi dikemaskini')}else S.tx.push(t);
+  apply(t)});
+ const fill=(init)=>{
   const ty=f.type.value;
   const ex=S.deb.filter(d=>d.kind!=='loan').map(d=>['deb:'+d.id,d.name+' (hutang)']);
   const rb=S.deb.filter(d=>d.kind==='card').map(d=>['deb:'+d.id,d.name+' (rebat kad)']);
   if(ty==='expense')f.src.innerHTML=opts([...base(),...ex]);
   else if(ty==='income')f.src.innerHTML=opts([...base(),...rb]);
   else f.src.innerHTML=opts(base());
+  if(init&&ed&&[...f.src.options].some(o=>o.value===ed.src))f.src.value=ed.src;
   f.dst.innerHTML=opts(ty==='transfer'?[...base(),...S.deb.map(d=>['deb:'+d.id,d.name+' (bayar hutang)'])].filter(x=>x[0]!==f.src.value):[]);
+  if(init&&ed&&ed.dst&&[...f.dst.options].some(o=>o.value===ed.dst))f.dst.value=ed.dst;
   $('#ls').firstChild.textContent={expense:'Dibayar guna',income:'Masuk ke',transfer:'Dari'}[ty];
   $('#ld').hidden=ty!=='transfer';
-  if(ty==='income')f.cat.value=f.src.value.startsWith('deb:')?'Cash Rebate':'Gaji';
-  else if(ty==='transfer')f.cat.value='Pindahan';
-  else f.cat.value='Makanan';
+  if(!init){
+   if(ty==='income')f.cat.value=f.src.value.startsWith('deb:')?'Cash Rebate':'Gaji';
+   else if(ty==='transfer')f.cat.value='Pindahan';
+   else f.cat.value='Makanan';
+  }
  };
  f.addEventListener('change',e=>{
-  if(e.target.name==='type')fill();
+  if(e.target.name==='type')fill(false);
   else if(e.target.name==='src'&&f.type.value==='income')f.cat.value=f.src.value.startsWith('deb:')?'Cash Rebate':'Gaji';
   else if(e.target.name==='src'&&f.type.value==='transfer'){
    const v=f.dst.value;
@@ -194,14 +203,15 @@ function txSheet(){
    if([...f.dst.options].some(o=>o.value===v))f.dst.value=v;
   }
  });
- fill()}
+ fill(true)}
 function accSheet(a){sheet(a?'Kemaskini akaun':'Tambah akaun',fld('Nama bank / e-wallet','name',a?a.name:'','required placeholder="Cth: Maybank"')+fld('Baki semasa (RM)','bal',a?a.bal:'0','type="number" step="0.01" required inputmode="decimal"'),d=>{
  if(a){a.name=d.name.trim();a.bal=parseFloat(d.bal)||0}else S.acc.push({id:uid(),name:d.name.trim(),bal:parseFloat(d.bal)||0})})}
 function debSheet(x){const k=x?x.kind:sub;const f=sheet(x?'Kemaskini':'Tambah '+KIND[k].toLowerCase(),`<label class="f">Jenis<select name="kind">${opts(Object.entries(KIND))}</select></label>`+fld('Nama','name',x?x.name:'','required placeholder="Cth: Maybank / SPayLater"')+fld('Baki hutang (RM)','bal',x?x.bal:'','type="number" step="0.01" required inputmode="decimal"')+`<div id="lm">${fld('Had limit (RM)','limit',x&&x.limit||'','type="number" step="0.01" inputmode="decimal"')}${fld('Tarikh penyata (hari dalam bulan)','stmt',x&&x.stmt||'','type="number" min="1" max="31"')}</div>`+fld('Tarikh due (hari dalam bulan)','due',x?x.due:'','type="number" min="1" max="31"')+fld('Bayaran bulanan (RM, pilihan)','pay',x&&x.pay||'','type="number" step="0.01" inputmode="decimal"'),d=>{
   const o={kind:d.kind,name:d.name.trim(),bal:parseFloat(d.bal)||0,limit:d.kind==='card'?parseFloat(d.limit)||0:0,stmt:d.kind==='card'?d.stmt:'',due:d.due,pay:parseFloat(d.pay)||0};
   if(x)Object.assign(x,o);else{S.deb.push({id:uid(),...o});sub=d.kind}});
  f.kind.value=k;const t=()=>$('#lm').hidden=f.kind.value!=='card';f.kind.onchange=t;t()}
-function paySheet(d){sheet('Bayar: '+esc(d.name),`<input class="amt" name="amt" type="number" step="0.01" min="0.01" inputmode="decimal" value="${d.pay||d.bal}" required aria-label="Amaun (RM)"><label class="f">Bayar menggunakan<select name="src">${opts(base())}</select></label>${fld('Tarikh bayaran','date',todayS(),'type="date" required')}`,f=>{
+function paySheet(d){const srcOpts=d.kind==='bnpl'?[...base(),...S.deb.filter(x=>x.kind==='card'&&x.id!==d.id).map(x=>['deb:'+x.id,x.name+' (kad kredit)'])]:base();
+ sheet('Bayar: '+esc(d.name),`<input class="amt" name="amt" type="number" step="0.01" min="0.01" inputmode="decimal" value="${d.pay||d.bal}" required aria-label="Amaun (RM)"><label class="f">Bayar menggunakan<select name="src">${opts(srcOpts)}</select></label>${fld('Tarikh bayaran','date',todayS(),'type="date" required')}`,f=>{
  const a=parseFloat(f.amt);if(!(a>0))return false;const t={id:uid(),type:'transfer',amt:a,title:'Bayar '+d.name,cat:'Bayaran hutang',date:f.date||todayS(),src:f.src,dst:'deb:'+d.id};S.tx.push(t);apply(t)},'Sahkan')}
 function bkSheet(){const f=sheet('Sandaran data',`<p class="mu">Salin teks ini dan simpan di tempat selamat. Untuk pulih, tampal teks sandaran dan tekan Pulih.</p><textarea name="j" aria-label="Data sandaran">${esc(JSON.stringify(S))}</textarea>`,d=>{
  const j=JSON.parse(d.j);if(!j.acc||!j.deb||!j.tx)throw 0;S=j},'Pulih');}
@@ -229,12 +239,13 @@ function seed(){const m=month,A=uid(),B=uid(),C=uid(),D=uid(),E=uid();
 document.addEventListener('click',e=>{
  if(e.target.closest('[data-x]')){closeSh();return}
  const t=e.target.closest('[data-a]');if(!t)return;const id=t.dataset.id,a=t.dataset.a;
- const A=()=>S.acc.find(x=>x.id===id),D=()=>S.deb.find(x=>x.id===id);
+ const A=()=>S.acc.find(x=>x.id===id),D=()=>S.deb.find(x=>x.id===id),T=()=>S.tx.find(x=>x.id===id);
  if(a==='tab'){tab=id;render();scrollTo(0,0)}else if(a==='sub'){sub=id;render()}
- else if(a==='addTx')txSheet();else if(a==='addAcc')accSheet();else if(a==='editAcc')accSheet(A());
+ else if(a==='addTx')txSheet();else if(a==='editTx')txSheet(T());
+ else if(a==='addAcc')accSheet();else if(a==='editAcc')accSheet(A());
  else if(a==='addDeb')debSheet();else if(a==='editDeb')debSheet(D());else if(a==='pay')paySheet(D());
  else if(a==='bk')bkSheet();else if(a==='cyc')cycSheet();else if(a==='imp')impSheet();else if(a==='seed')seed();
- else if(a==='delTx'){const x=S.tx.find(y=>y.id===id);ask('Padam transaksi?',x.title+' ('+rm(x.amt)+')',()=>{apply(x,1);S.tx=S.tx.filter(y=>y!==x)})}
+ else if(a==='delTx'){const x=T();ask('Padam transaksi?',x.title+' ('+rm(x.amt)+')',()=>{apply(x,1);S.tx=S.tx.filter(y=>y!==x)})}
  else if(a==='delAcc')ask('Padam akaun?',A().name,()=>S.acc=S.acc.filter(x=>x.id!==id));
  else if(a==='delDeb')ask('Padam '+KIND[D().kind].toLowerCase()+'?',D().name,()=>S.deb=S.deb.filter(x=>x.id!==id))});
 document.addEventListener('change',e=>{if(e.target.id==='mo'&&e.target.value){month=e.target.value;render()}});
