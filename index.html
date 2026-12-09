@@ -166,7 +166,7 @@ function txs(){const L=mtx();return `<h2 style="margin-bottom:10px">Transaksi</h
 function accs(){const T=S.acc.reduce((s,a)=>s+Number(a.bal||0),0);
  return `<div class="top" style="margin:0 0 12px"><div><h2>Akaun</h2><span class="mu">Jumlah ${rm(T)}</span></div><button class="btn" data-a="addAcc">+ Akaun</button></div>
  ${S.acc.map(a=>`<div class="card"><div class="row" style="padding:0"><div><b>${esc(a.name)}</b><div class="big" style="font-size:28px;margin:6px 0 0">${rm(a.bal)}</div></div><div style="display:flex;gap:8px"><button class="ib" data-a="editAcc" data-id="${esc(a.id)}" aria-label="Edit akaun">${ic('edit',18)}</button><button class="ib d" data-a="delAcc" data-id="${esc(a.id)}" aria-label="Padam akaun">${ic('del',18)}</button></div></div></div>`).join('')||'<div class="empty">Belum ada akaun.</div>'}
- <div style="display:flex;flex-direction:column;align-items:flex-start;margin-top:6px"><button class="lnk" data-a="bk">Sandaran &amp; pulih data</button><button class="lnk" data-a="imp">Import data dari app lama</button></div>`}
+ <div style="display:flex;flex-direction:column;align-items:flex-start;margin-top:6px"><button class="lnk" data-a="bk">Sandaran &amp; pulih data</button></div>`}
 const dm=s=>s.slice(8)+'/'+s.slice(5,7);
 function cyc(d){const st=parseInt(d.stmt)||0;if(!st)return '<span class="mu" style="display:block;margin-top:6px">Tetapkan tarikh penyata (Edit) untuk lihat swipe kitaran.</span>';
  const n=new Date(),y=n.getFullYear(),m=n.getMonth(),[a,b]=n.getDate()<=st?[new Date(y,m-1,st+1),new Date(y,m,st)]:[new Date(y,m,st+1),new Date(y,m+1,st)];
@@ -324,19 +324,53 @@ function actStmtSheet(d,st){
  const bp=$('#stPay');if(bp)bp.onclick=()=>{closeSh();paySheet(d,st)};
  $('#stDel').onclick=()=>{closeSh();ask('Padam penyata?',`${fm.mon} (${rm(st.amt)})`,()=>{S.tx.forEach(t=>{if(t.stmtId===st.id)t.stmtId=''});d.stmts=(d.stmts||[]).filter(x=>x.id!==st.id);syncBnpl(d)})};
 }
-function bkSheet(){const f=sheet('Sandaran data',`<p class="mu">Salin teks ini dan simpan di tempat selamat. Untuk pulih, tampal teks sandaran dan tekan Pulih.</p><textarea name="j" aria-label="Data sandaran">${esc(JSON.stringify(S))}</textarea>`,d=>{
- const j=JSON.parse(d.j);if(!Array.isArray(j.acc)||!Array.isArray(j.deb)||!Array.isArray(j.tx))throw 0;S=j;S.acc=Array.isArray(S.acc)?S.acc:[];S.deb=Array.isArray(S.deb)?S.deb:[];S.tx=Array.isArray(S.tx)?S.tx:[];S.deb.forEach(x=>{if(x.kind==='bnpl')syncBnpl(x)});month=curKey()},'Pulih');}
-function conv(o){const n=x=>parseFloat(x)||0,M=r=>{if(!r||r==='cash')return 'cash';const i=r.indexOf('_');if(i<0)return 'cash';return (r.slice(0,i)==='acc'?'acc:':'deb:')+r.slice(i+1)},C=o.cards||[];
- return {acc:(o.accounts||[]).map(a=>({id:a.id||uid(),name:a.bankName||a.name||'Akaun',bal:n(a.balance)})),
- deb:[...C.map(c=>({id:c.id||uid(),kind:'card',name:c.bank||c.name||'Kad',bal:n(c.currentBalance),limit:n(c.creditLimit),stmt:String(c.statementDay||''),due:String(c.dueDay||''),pay:0})),
- ...(o.bnpls||[]).map(b=>({id:b.id||uid(),kind:'bnpl',name:b.platform||b.name||'BNPL',bal:n(b.remainingAmount),limit:0,due:String(b.dueDay||''),pay:n(b.monthlyPayment||b.monthlyAmount),stmts:[]})),
- ...(o.debts||[]).map(d=>({id:d.id||uid(),kind:'loan',name:d.name||'Pinjaman',bal:n(d.remainingAmount),limit:0,due:String(d.dueDay||''),pay:n(d.monthlyPayment)})),
- ...(o.installments||[]).map(i=>{const c=C.find(x=>x.id===i.cardId);return {id:'i'+(i.id||uid()),kind:'loan',name:'Ansuran: '+(i.name||'Item'),bal:Math.max(0,n(i.totalMonths)-n(i.monthsPaid))*n(i.monthlyAmount),limit:0,due:String(c?c.dueDay:''),pay:n(i.monthlyAmount)}})],
- tx:(o.transactions||[]).map(t=>({id:t.id||uid(),type:t.type||'expense',amt:n(t.amount),title:t.title||'',cat:t.category||'Lain',date:t.date||todayS(),src:M(t.paymentMethod),dst:t.type==='transfer'?M(t.transferTo):'',stmtId:''}))}}
-function impSheet(){sheet('Import data app lama','<p class="mu">Tampal teks daripada butang Eksport dalam app lama. Data semasa dalam app ini akan diganti.</p><textarea name="j" required aria-label="Data app lama" placeholder="Tampal di sini"></textarea>',d=>{
- let o;try{o=JSON.parse(d.j.trim())}catch(e){toast('Teks tidak sah. Salin semula dari app lama.','err');return false}
- if(!o.transactions&&!o.accounts&&!o.cards&&!o.bnpls&&!o.debts){toast('Format tidak dikenali.','err');return false}
- const c0=cfg();S=conv(o);S.cfg=c0;S.deb.forEach(x=>{if(x.kind==='bnpl')syncBnpl(x)});month=curKey();toast('Berjaya import '+S.tx.length+' transaksi')},'Import')}
+function bkSheet(){
+ const h=$('#sh');
+ h.innerHTML=`<div class="bk" data-x></div><div class="sheet">
+  <h3>Sandaran &amp; pulih data</h3>
+  <p class="mu" style="margin:0 0 14px">Simpan fail sandaran ke telefon anda, dan pilih fail yang sama bila nak pulihkan data.</p>
+  <div class="card" style="margin-bottom:12px">
+   <b style="display:block;margin-bottom:6px">Simpan sandaran</b>
+   <p class="mu" style="margin:0 0 12px">Muat turun satu fail JSON yang mengandungi semua data anda.</p>
+   <button type="button" class="b1" id="bkDl" style="width:100%">Muat turun fail sandaran</button>
+  </div>
+  <div class="card" style="margin-bottom:0">
+   <b style="display:block;margin-bottom:6px">Pulih dari fail</b>
+   <p class="mu" style="margin:0 0 12px">Pilih fail sandaran (.json) yang pernah disimpan. Data semasa akan diganti.</p>
+   <input type="file" id="bkFile" accept="application/json,.json" aria-label="Pilih fail sandaran">
+   <button type="button" class="b2" id="bkRs" style="width:100%;margin-top:10px">Pulih data dari fail</button>
+  </div>
+  <div class="btns"><button type="button" class="b2" data-x>Tutup</button></div>
+ </div>`;
+ h.className='on';
+ $('#bkDl').onclick=()=>{
+  try{
+   const blob=new Blob([JSON.stringify(S,null,2)],{type:'application/json'});
+   const url=URL.createObjectURL(blob);
+   const a=document.createElement('a');
+   a.href=url;a.download='pantau-kewangan-'+todayS()+'.json';
+   document.body.appendChild(a);a.click();a.remove();
+   setTimeout(()=>URL.revokeObjectURL(url),1000);
+   toast('Fail sandaran dimuat turun');
+  }catch(e){toast('Gagal muat turun fail.','err')}
+ };
+ $('#bkRs').onclick=()=>{
+  const inp=$('#bkFile');const f=inp&&inp.files&&inp.files[0];
+  if(!f){toast('Pilih fail sandaran dahulu.','err');return}
+  const rd=new FileReader();
+  rd.onload=()=>{
+   try{
+    const j=JSON.parse(String(rd.result||''));
+    if(!Array.isArray(j.acc)||!Array.isArray(j.deb)||!Array.isArray(j.tx))throw 0;
+    S=j;S.acc=Array.isArray(S.acc)?S.acc:[];S.deb=Array.isArray(S.deb)?S.deb:[];S.tx=Array.isArray(S.tx)?S.tx:[];S.cfg=S.cfg&&typeof S.cfg==='object'?S.cfg:{start:1,ov:{}};
+    S.deb.forEach(x=>{if(x&&x.kind==='bnpl')syncBnpl(x)});
+    save();month=curKey();closeSh();render();toast('Data berjaya dipulihkan');
+   }catch(e){toast('Fail sandaran tidak sah.','err')}
+  };
+  rd.onerror=()=>toast('Gagal membaca fail.','err');
+  rd.readAsText(f);
+ };
+}
 function cycSheet(){const c=cfg(),[a,b]=range(month);sheet('Tetapan kitaran','<p class="mu">Kitaran semasa: '+dm(a)+' hingga '+dm(b)+'</p>'+fld('Kitaran bermula hari ke- (1 hingga 28)','start',c.start,'type="number" min="1" max="28" required inputmode="numeric"')+fld('Tarikh mula khas untuk kitaran ini (pilihan)','ov',c.ov[month]||'','type="date"')+'<p class="mu">Kosongkan untuk guna tarikh lalai. Kitaran sebelumnya akan tamat sehari sebelum tarikh mula khas.</p>',d=>{
  const s=parseInt(d.start);if(!(s>=1&&s<=28)){toast('Hari mula mesti antara 1 hingga 28.','err');return false}
  if(d.ov&&d.ov>b){toast('Tarikh mula khas mesti sebelum tamat kitaran.','err');return false}
@@ -360,7 +394,7 @@ document.addEventListener('click',e=>{
  else if(a==='sTab'){stmtTab[id]=t.dataset.v;render()}
  else if(a==='addStmt'){const d=D();if(d)addStmtSheet(d)}
  else if(a==='actStmt'){const d=D(),st=d&&Array.isArray(d.stmts)?d.stmts.find(x=>x.id===t.dataset.sid):null;if(d&&st)actStmtSheet(d,st)}
- else if(a==='bk')bkSheet();else if(a==='cyc')cycSheet();else if(a==='imp')impSheet();else if(a==='seed')seed();
+ else if(a==='bk')bkSheet();else if(a==='cyc')cycSheet();else if(a==='seed')seed();
  else if(a==='delTx'){const x=T();if(x)ask('Padam transaksi?',(x.title||'Transaksi')+' ('+rm(x.amt)+')',()=>{apply(x,1);S.tx=S.tx.filter(y=>y!==x)})}
  else if(a==='delAcc'){const x=A();if(x)ask('Padam akaun?',x.name||'Akaun',()=>S.acc=S.acc.filter(y=>y.id!==id))}
  else if(a==='delDeb'){const x=D();if(x)ask('Padam '+KIND[x.kind||'loan'].toLowerCase()+'?',x.name||'Item',()=>S.deb=S.deb.filter(y=>y.id!==id))}});
