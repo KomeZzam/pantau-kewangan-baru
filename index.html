@@ -125,12 +125,10 @@ function curKey(){const n=new Date(),t=ymd(n),k0=n.getFullYear()+'-'+pad(n.getMo
 
 try{const r=localStorage.getItem('pk1');if(r)S=JSON.parse(r)}catch(e){}
 S.acc=Array.isArray(S.acc)?S.acc:[];S.deb=Array.isArray(S.deb)?S.deb:[];S.tx=Array.isArray(S.tx)?S.tx:[];
-// Migrasi ansuran lama tanpa cardId ke kad pertama jika ada
-const firstCard=S.deb.find(x=>x&&x.kind==='card');
 S.deb.forEach(x=>{
  if(!x)return;
  if(x.kind==='bnpl')syncBnpl(x);
- if(x.kind==='plan'){if(!x.cardId&&firstCard)x.cardId=firstCard.id;syncPlan(x);}
+ if(x.kind==='plan')syncPlan(x);
 });
 month=curKey();
 
@@ -274,7 +272,7 @@ function cardPlanBox(d){
  ${isOpen?`<div class="stmt-box">
   <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
    <div>
-    <span class="mu" style="font-weight:600;display:block">Ansuran dalam kad ini</span>
+    <span class="mu" style="font-weight:600;display:block">Ansuran ${esc(d.name)}</span>
     ${totPay>0?`<span class="mu">Komitmen bulanan: <b>${rm(totPay)}</b></span>`:''}
    </div>
    <button type="button" class="btn sm" data-a="addPlan" data-id="${esc(d.id)}">+ Ansuran</button>
@@ -297,7 +295,7 @@ function cardPlanBox(d){
      </div>
     </div>
    </div>`;
-  }).join(''):'<div class="empty" style="padding:14px 4px">Tiada pelan ansuran untuk kad ini.</div>'}
+  }).join(''):`<div class="empty" style="padding:14px 4px">Tiada pelan ansuran untuk ${esc(d.name)}.</div>`}
  </div>`:''}`;
 }
 
@@ -470,26 +468,30 @@ function debSheet(x){const k=x?x.kind:sub;
   else{S.deb.push({id:uid(),...o,stmts:kind==='bnpl'?[]:undefined});sub=kind}});
  f.kind.value=k;const t=()=>$('#lm').hidden=f.kind.value!=='card';f.kind.onchange=t;t()}
 function planSheet(card,ed){
- const cid=card?card.id:(ed?ed.cardId:'');
- const cName=cardName(cid)||'Kad kredit';
- const f=sheet(ed?'Kemaskini ansuran kad':'Tambah ansuran: '+esc(cName),
+ const cards=S.deb.filter(d=>d.kind==='card');
+ const selId=ed?ed.cardId:(card?card.id:(cards[0]?cards[0].id:''));
+ const f=sheet(ed?'Kemaskini ansuran kad':'Tambah ansuran kad',
+  `<label class="f">Kad kredit<select name="cardId">${opts(cards.map(c=>[c.id,c.name]))}</select></label>`+
   `<label class="f">Jenis pelan<select name="planType">${opts(PTYPES.map(p=>[p,p]))}</select></label>`+
   fld('Nama item / pelan','name',ed?ed.name:'','required placeholder="Cth: EPP iPhone / Easy Cash"')+
   fld('Bayaran bulanan (RM)','pay',ed&&ed.pay||'','type="number" step="0.01" min="0.01" required inputmode="decimal"')+
   fld('Bulan berbaki','monthsLeft',ed&&ed.monthsLeft!=null?ed.monthsLeft:'','type="number" min="0" step="1" required inputmode="numeric"')+
   fld('Baki ansuran (RM, kosongkan untuk auto kira)','bal',ed&&ed.balManual?ed.bal:'','type="number" step="0.01" inputmode="decimal"')+
-  `<p class="mu" style="margin:8px 0 0">Baki ansuran akan terus ditolak daripada baki limit <b>${esc(cName)}</b> dan dimasukkan ke dalam jumlah swipe penyata semasa setiap bulan.</p>`,
+  `<p class="mu" style="margin:8px 0 0">Baki ansuran hanya terikat pada kad yang dipilih, menolak baki limit kad tersebut, dan masuk ke swipe penyata semasa kad berkenaan.</p>`,
   d=>{
+   const targetCard=S.deb.find(c=>c.id===d.cardId&&c.kind==='card');
+   if(!targetCard){toast('Pilih kad kredit yang sah.','err');return false}
    const pay=parseFloat(d.pay)||0;
    const monthsLeft=Math.max(0,parseInt(d.monthsLeft)||0);
    const autoBal=Number((pay*monthsLeft).toFixed(2));
    const balRaw=d.bal!==''?parseFloat(d.bal):NaN;
    const balManual=d.bal!==''&&Number.isFinite(balRaw)&&Math.abs(balRaw-autoBal)>0.005;
-   const o={kind:'plan',cardId:cid,planType:d.planType||'EPP',name:d.name.trim(),pay,monthsLeft,bal:balManual?balRaw:autoBal,balManual,due:card?card.due:''};
+   const o={kind:'plan',cardId:targetCard.id,planType:d.planType||'EPP',name:d.name.trim(),pay,monthsLeft,bal:balManual?balRaw:autoBal,balManual,due:targetCard.due||''};
    if(ed)Object.assign(ed,o);else S.deb.push({id:uid(),...o});
-   openPlan[cid]=true;
-   toast(ed?'Ansuran dikemaskini':'Ansuran ditambah & limit kad diselaraskan');
+   openPlan[targetCard.id]=true;
+   toast(ed?'Ansuran dikemaskini':'Ansuran ditambah pada '+targetCard.name);
   });
+ if(selId&&[...f.cardId.options].some(o=>o.value===selId))f.cardId.value=selId;
  if(ed)f.planType.value=ed.planType||'EPP';
 }
 function paySheet(d,st){
@@ -572,8 +574,7 @@ function bkSheet(){
     const j=JSON.parse(String(rd.result||''));
     if(!Array.isArray(j.acc)||!Array.isArray(j.deb)||!Array.isArray(j.tx))throw 0;
     S=j;S.acc=Array.isArray(S.acc)?S.acc:[];S.deb=Array.isArray(S.deb)?S.deb:[];S.tx=Array.isArray(S.tx)?S.tx:[];S.cfg=S.cfg&&typeof S.cfg==='object'?S.cfg:{start:1,ov:{}};
-    const fc=S.deb.find(x=>x&&x.kind==='card');
-    S.deb.forEach(x=>{if(!x)return;if(x.kind==='bnpl')syncBnpl(x);if(x.kind==='plan'){if(!x.cardId&&fc)x.cardId=fc.id;syncPlan(x);}});
+    S.deb.forEach(x=>{if(!x)return;if(x.kind==='bnpl')syncBnpl(x);if(x.kind==='plan')syncPlan(x);});
     applyTheme();save();month=curKey();closeSh();render();toast('Data berjaya dipulihkan');
    }catch(e){toast('Fail sandaran tidak sah.','err')}
   };
@@ -612,7 +613,7 @@ document.addEventListener('click',e=>{
  else if(a==='actStmt'){const d=D(),st=d&&Array.isArray(d.stmts)?d.stmts.find(x=>x.id===t.dataset.sid):null;if(d&&st)actStmtSheet(d,st)}
  else if(a==='bk')bkSheet();else if(a==='cyc')cycSheet();else if(a==='seed')seed();
  else if(a==='delTx'){const x=T();if(x)ask('Padam transaksi?',(x.title||'Transaksi')+' ('+rm(x.amt)+')',()=>{apply(x,1);S.tx=S.tx.filter(y=>y!==x)})}
- else if(a==='delAcc'){const x=A();if(x)ask('Padam akaun?',x.name||'Akaun',()=>S.acc=S.acc.filter(y=>y.id!==id))}
+ else if(a==='delAcc'){const x=A();if(x)ask('Padam akaun?',x.name||'Akaun',()=>S.acc=S.acc.filter(y=>y!==x))}
  else if(a==='delDeb'){const x=D();if(x)ask('Padam '+(x.kind==='plan'?'ansuran':KIND[x.kind||'loan'].toLowerCase())+'?',x.name||'Item',()=>{if(x.kind==='card'){S.deb=S.deb.filter(y=>y.id!==id&&!(y.kind==='plan'&&y.cardId===id))}else{S.deb=S.deb.filter(y=>y.id!==id)}})}});
 document.addEventListener('input',e=>{if(e.target.id==='txQ'){txQuery=e.target.value;const pos=e.target.selectionStart;render();const el=$('#txQ');if(el){el.focus();el.setSelectionRange(pos,pos)}}});
 document.addEventListener('change',e=>{if(e.target.id==='mo'&&e.target.value){month=e.target.value;render()}});
