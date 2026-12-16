@@ -82,6 +82,7 @@ textarea{width:100%;min-height:120px;background:var(--in);color:var(--tx);border
 <nav><div id="nv"></div></nav>
 <div id="sh"></div><div id="dlg"></div><div id="ts" role="status"></div>
 <script>
+(function(){
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const r2=n=>Math.round((Number(n)||0)*100)/100;
@@ -93,12 +94,12 @@ const ICO={home:'M3 11l9-8 9 8v10H3z',tx:'M4 6h16M4 12h16M4 18h10',acc:'M3 10h18
 const ic=(n,s=20)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICO[n]}"/></svg>`;
 
 const INITIAL_DATA={
-  "acc": [
+  "acc":[
     {"id":"p1new3a","name":"CIMB Bank","bal":10004.56},
     {"id":"r3g2imk","name":"Bank Islam","bal":206.41},
     {"id":"1sakf4b","name":"MAE Maybank","bal":611.79}
   ],
-  "deb": [
+  "deb":[
     {"id":"8xpd04w","kind":"card","name":"CIMB Platinum","bal":2301.3,"limit":20000,"due":"18","pay":0,"stmt":"28"},
     {"id":"xnxhne4","kind":"card","name":"UOB Simple","bal":2241.32,"limit":30000,"due":"27","pay":0,"stmt":"8"},
     {"id":"1xh8lzm","kind":"card","name":"Maybank Ikhwan","bal":1666.5,"limit":8000,"due":"26","pay":0,"stmt":"7"},
@@ -129,7 +130,7 @@ const INITIAL_DATA={
     {"id":"aoes0vp","kind":"plan","name":"UOB Simple","bal":476.13,"limit":0,"stmt":"","due":"26","pay":158.71,"planType":"EPP","cardId":"","monthsLeft":3,"includeInDebt":false,"balManual":false},
     {"id":"uq7yu5a","kind":"plan","name":"UOB Simple","bal":3958.74,"limit":0,"stmt":"","due":"26","pay":73.31,"planType":"Balance Transfer","cardId":"","monthsLeft":54,"includeInDebt":false,"balManual":false}
   ],
-  "tx": [
+  "tx":[
     {"id":"bxurpfq","type":"income","amt":6246.54,"title":"Gaji","cat":"Gaji","date":"2026-11-26","src":"acc:p1new3a","dst":""},
     {"id":"zomuj83","type":"expense","amt":50,"title":"Topup SETEL","cat":"Topup","date":"2026-11-26","src":"deb:xnxhne4","dst":""},
     {"id":"oyb892s","type":"transfer","amt":550,"title":"Bayar Rumah","cat":"Pindahan","date":"2026-11-26","src":"acc:p1new3a","dst":"acc:r3g2imk"},
@@ -202,15 +203,15 @@ const INITIAL_DATA={
     {"id":"nls77a7","type":"expense","amt":10,"title":"Tv kampung","cat":"Hiburan","date":"2026-12-15","src":"acc:p1new3a","dst":"","stmtId":""},
     {"id":"gx329hj","type":"expense","amt":20,"title":"Harith","cat":"Nafkah","date":"2026-12-15","src":"acc:p1new3a","dst":"","stmtId":""}
   ],
-  "cfg": {"start": 26, "ov": {}}
+  "cfg":{"start":26,"ov":{}}
 };
 
 function cleanState(raw){
-  const d=JSON.parse(JSON.stringify(raw||INITIAL_DATA));
-  d.acc=(d.acc||[]).map(a=>({...a,bal:r2(a.bal)}));
-  d.deb=(d.deb||[]).map(x=>({...x,bal:r2(x.bal),limit:r2(x.limit),pay:r2(x.pay),stmts:Array.isArray(x.stmts)?x.stmts.map(s=>({...s,amt:r2(s.amt),paid:!!s.paid})):undefined}));
-  d.tx=(d.tx||[]).map(t=>({...t,amt:r2(t.amt)}));
-  d.cfg=d.cfg||{start:26,ov:{}};
+  const d=JSON.parse(JSON.stringify(raw&&typeof raw==='object'?raw:INITIAL_DATA));
+  d.acc=Array.isArray(d.acc)?d.acc.map(a=>({...a,bal:r2(a.bal)})):[];
+  d.deb=Array.isArray(d.deb)?d.deb.map(x=>({...x,bal:r2(x.bal),limit:r2(x.limit),pay:r2(x.pay),stmts:Array.isArray(x.stmts)?x.stmts.map(s=>({...s,amt:r2(s.amt),paid:!!s.paid})):undefined})):[];
+  d.tx=Array.isArray(d.tx)?d.tx.map(t=>({...t,amt:r2(t.amt)})):[];
+  d.cfg=(d.cfg&&typeof d.cfg==='object')?{start:Number(d.cfg.start)||26,ov:(d.cfg.ov&&typeof d.cfg.ov==='object')?d.cfg.ov:{}}:{start:26,ov:{}};
   return d;
 }
 
@@ -225,17 +226,17 @@ function range(k){const c=cfg(),s=c.start||1,[y,m]=k.split('-').map(Number),m0=m
  if(nx){const d=new Date(nx+'T00:00:00');d.setDate(d.getDate()-1);b=ymd(d)}else b=ymd(s===1?new Date(y,m0+1,0):new Date(y,m0,s-1));
  return [a,b]}
 function curKey(){const n=new Date(),t=ymd(n),k0=n.getFullYear()+'-'+pad(n.getMonth()+1);for(const d of [0,1,-1]){const k=nk(k0,d),[a,b]=range(k);if(t>=a&&t<=b)return k}return k0}
-try{const r=localStorage.getItem('pk1');if(r)S=cleanState(JSON.parse(r))}catch(e){}
+try{const r=localStorage.getItem('pk1');if(r){const p=JSON.parse(r);if(p&&(p.acc||p.deb||p.tx))S=cleanState(p)}}catch(e){}
 month=curKey();
 const save=()=>{try{localStorage.setItem('pk1',JSON.stringify(cleanState(S)))}catch(e){}};
-const toast=(m,t='ok')=>{const e=$('#ts');e.textContent=m;e.className='on '+t;clearTimeout(tt);tt=setTimeout(()=>e.className='',3000)};
+const toast=(m,t='ok')=>{const e=$('#ts');if(!e)return;e.textContent=m;e.className='on '+t;clearTimeout(tt);tt=setTimeout(()=>{e.className=''},3000)};
 
 const MON_EN=['January','February','March','April','May','June','July','August','September','October','November','December'];
 const MON_SH=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 function fmtStmt(dt){
  if(!dt)return {mon:'Penyata',due:''};
- const [y,m,d]=dt.split('-').map(Number);
- return {mon:MON_EN[(m||1)-1]||'Penyata',due:`Due date: ${MON_SH[(m||1)-1]||''} ${d}, ${y}`};
+ const [y,m,d]=String(dt).split('-').map(Number);
+ return {mon:MON_EN[(m||1)-1]||'Penyata',due:`Due date: ${MON_SH[(m||1)-1]||''} ${d||''}, ${y||''}`};
 }
 function syncBnpl(d){
  if(!d||d.kind!=='bnpl'||!Array.isArray(d.stmts)||!d.stmts.length)return;
@@ -245,7 +246,6 @@ function syncBnpl(d){
  if(unp.length&&unp[0].due)d.due=String(parseInt(unp[0].due.split('-')[2],10)||d.due||'');
 }
 
-// --- Baki ---
 function adj(ref,a,dir){if(!ref||ref==='cash')return;const[k,id]=ref.split(':');const o=(k==='acc'?S.acc:S.deb).find(x=>x.id===id);if(!o)return;
  if(k==='acc')o.bal=r2(o.bal+(dir==='in'?a:-a));else o.bal=r2(dir==='out'?o.bal+a:Math.max(0,o.bal-a))}
 function apply(t,rev){const f=x=>rev?(x==='in'?'out':'in'):x,a=r2(t.amt);
@@ -261,9 +261,8 @@ function apply(t,rev){const f=x=>rev?(x==='in'?'out':'in'):x,a=r2(t.amt);
 const nm=r=>{if(!r||r==='cash')return 'Tunai';const[k,id]=r.split(':');const o=(k==='acc'?S.acc:S.deb).find(x=>x.id===id);return o?o.name:'(dipadam)'};
 const days=d=>{const n=new Date(),t=new Date(n.getFullYear(),n.getMonth(),n.getDate());const mk=(y,m)=>new Date(y,m,Math.min(+d||1,new Date(y,m+1,0).getDate()));let x=mk(t.getFullYear(),t.getMonth());if(x<t)x=mk(t.getFullYear(),t.getMonth()+1);return Math.round((x-t)/864e5)};
 
-// --- Paparan ---
 const cashOut=t=>{const s=t.src||'',d=t.dst||'';return (t.type==='expense'&&!s.startsWith('deb:'))||(t.type==='transfer'&&d.startsWith('deb:')&&!s.startsWith('deb:'))};
-const mtx=()=>{const[a,b]=range(month);return S.tx.filter(t=>(t.date||'')>=a&&(t.date||'')<=b).sort((x,y)=>y.date.localeCompare(x.date))};
+const mtx=()=>{const[a,b]=range(month);return S.tx.filter(t=>(t.date||'')>=a&&(t.date||'')<=b).sort((x,y)=>(y.date||'').localeCompare(x.date||''))};
 const dm=s=>s.slice(8)+'/'+s.slice(5,7);
 const rl=()=>{const[a,b]=range(month);return dm(a)+' hingga '+dm(b)};
 
@@ -272,7 +271,7 @@ function txRow(t,act){
  const s=t.type==='income'?'+':t.type==='expense'?'-':'';
  return `<div class="row"><div><b>${esc(t.title)}</b><span class="tx-amt ${c}">${s}${rm(t.amt)}</span><span class="mu" style="display:block">${esc(t.cat)} · ${esc(t.date)} · ${esc(nm(t.src))}${t.type==='transfer'?' → '+esc(nm(t.dst)):''}</span></div>${act?`<div style="display:flex;align-items:center;gap:6px"><button class="ib" data-a="editTx" data-id="${t.id}" aria-label="Edit transaksi">${ic('edit',17)}</button><button class="ib d" data-a="delTx" data-id="${t.id}" aria-label="Padam transaksi">${ic('del',17)}</button></div>`:''}</div>`
 }
-function donut(list){const ex={};list.filter(t=>t.type==='expense').forEach(t=>ex[t.cat||'Lain']=(ex[t.cat||'Lain']||0)+t.amt);
+function donut(list){const ex={};list.filter(t=>t.type==='expense').forEach(t=>ex[t.cat||'Lain']=r2((ex[t.cat||'Lain']||0)+t.amt));
  const e=Object.entries(ex).sort((a,b)=>b[1]-a[1]).slice(0,5),tot=e.reduce((s,x)=>s+x[1],0);if(!tot)return '';
  const C=['#10b981','#3b82f6','#f59e0b','#ec4899','#8b5cf6'];let off=0;const R=38,L=2*Math.PI*R;
  const arcs=e.map(([n,v],i)=>{const l=v/tot*L,x=`<circle cx="50" cy="50" r="${R}" fill="none" stroke="${C[i]}" stroke-width="14" stroke-dasharray="${l} ${L-l}" stroke-dashoffset="${-off}"/>`;off+=l;return x}).join('');
@@ -302,7 +301,7 @@ function accs(){
  const T=S.acc.reduce((s,a)=>s+a.bal,0);
  return `<div class="top" style="margin:0 0 12px"><div><h2>Akaun</h2><span class="mu">Jumlah ${rm(T)}</span></div><button class="btn" data-a="addAcc">+ Akaun</button></div>
  ${S.acc.map(a=>`<div class="card"><div class="row" style="padding:0"><div><b>${esc(a.name)}</b><div class="big" style="font-size:26px;margin:6px 0 0">${rm(a.bal)}</div></div><div style="display:flex;gap:8px"><button class="ib" data-a="editAcc" data-id="${a.id}" aria-label="Edit akaun">${ic('edit',17)}</button><button class="ib d" data-a="delAcc" data-id="${a.id}" aria-label="Padam akaun">${ic('del',17)}</button></div></div></div>`).join('')||'<div class="empty">Belum ada akaun.</div>'}
- <div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:4px"><button class="lnk" data-a="bk">Sandaran &amp; pulih data</button><button class="lnk" data-a="imp">Import JSON</button></div>`}
+ <div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:4px"><button class="lnk" data-a="bk">Sandaran &amp; pulih data</button><button class="lnk" data-a="imp">Import JSON</button><button class="lnk" data-a="rst">Reset data asal</button></div>`}
 
 function cyc(d){
  const st=parseInt(d.stmt)||0;if(!st)return '';
@@ -369,18 +368,22 @@ function debs(){
  }).join('')||`<div class="empty">Belum ada ${KIND[sub].toLowerCase()}.</div>`}`}
 
 function render(){
- const sub0={home:'Ringkasan kitaran',tx:'Semua rekod',acc:'Akaun & e-wallet',deb:'Kad, BNPL, pinjaman & pelan'}[tab];
- $('#m').innerHTML=`<div class="top"><div><h1>Pantau Kewangan</h1>${tab==='home'||tab==='tx'?`<button class="lnk" data-a="cyc" style="min-height:30px;padding:0;text-align:left">${rl()} · Ubah</button>`:`<span class="mu">${sub0}</span>`}</div><input type="month" id="mo" value="${month}" aria-label="Pilih bulan"></div>`+({home,tx:txs,acc:accs,deb:debs}[tab])();
- const T=[['home','Utama'],['tx','Transaksi'],0,['acc','Akaun'],['deb','Hutang']];
- $('#nv').innerHTML=T.map(t=>t?`<button class="${tab===t[0]?'on':''}" data-a="tab" data-id="${t[0]}"${tab===t[0]?' aria-current="page"':''}>${ic(t[0])}${t[1]}</button>`:`<button class="fab" data-a="addTx" aria-label="Tambah transaksi">${ic('plus',25)}</button>`).join('')}
+ try{
+  const sub0={home:'Ringkasan kitaran',tx:'Semua rekod',acc:'Akaun & e-wallet',deb:'Kad, BNPL, pinjaman & pelan'}[tab]||'';
+  $('#m').innerHTML=`<div class="top"><div><h1>Pantau Kewangan</h1>${tab==='home'||tab==='tx'?`<button class="lnk" data-a="cyc" style="min-height:30px;padding:0;text-align:left">${rl()} · Ubah</button>`:`<span class="mu">${sub0}</span>`}</div><input type="month" id="mo" value="${month}" aria-label="Pilih bulan"></div>`+({home,tx:txs,acc:accs,deb:debs}[tab]||home)();
+  const T=[['home','Utama'],['tx','Transaksi'],0,['acc','Akaun'],['deb','Hutang']];
+  $('#nv').innerHTML=T.map(t=>t?`<button class="${tab===t[0]?'on':''}" data-a="tab" data-id="${t[0]}"${tab===t[0]?' aria-current="page"':''}>${ic(t[0])}${t[1]}</button>`:`<button class="fab" data-a="addTx" aria-label="Tambah transaksi">${ic('plus',25)}</button>`).join('');
+ }catch(err){
+  $('#m').innerHTML=`<div class="card"><h2 style="color:var(--rd)">Ralat paparan</h2><p class="mu" style="margin:6px 0 12px">${esc(err&&err.message?err.message:'Sila muat semula atau reset data.')}</p><button class="btn" data-a="rst">Reset data asal</button></div>`;
+ }
+}
 
-// --- Sheet & dialog ---
 function sheet(title,html,ok,okT='Simpan'){const h=$('#sh');h.innerHTML=`<div class="bk" data-x></div><form class="sheet"><h3>${title}</h3>${html}<div class="btns"><button type="button" class="b2" data-x>Batal</button><button class="b1">${okT}</button></div></form>`;h.className='on';
  const f=h.querySelector('form');f.onsubmit=e=>{e.preventDefault();try{if(ok(Object.fromEntries(new FormData(f)))===false)return;save();h.className='';render()}catch(x){toast('Gagal menyimpan. Cuba lagi.','err')}};
  const first=f.querySelector('input:not([type=radio]),select');if(first&&innerWidth>600)first.focus();return f}
 const closeSh=()=>$('#sh').className='';
-function ask(t,m,fn){const d=$('#dlg');d.innerHTML=`<div class="bk" data-y="0"></div><div class="dl" role="alertdialog" aria-modal="true"><h3 style="margin:0 0 6px">${esc(t)}</h3><p class="mu" style="margin:0 0 4px;font-size:14px">${esc(m)}</p><p class="mu">Tindakan ini tidak boleh dibatalkan.</p><div class="btns"><button class="b2" data-y="0">Batal</button><button class="b1" data-y="1" style="background:var(--rd);color:var(--bg)">Padam</button></div></div>`;d.className='on';
- d.onclick=e=>{const y=e.target.closest('[data-y]');if(!y)return;d.className='';if(y.dataset.y==='1'){try{fn();save();render();toast('Berjaya dipadam')}catch(x){toast('Gagal memadam. Cuba lagi.','err')}}}}
+function ask(t,m,fn,btnT='Padam',btnCol='var(--rd)'){const d=$('#dlg');d.innerHTML=`<div class="bk" data-y="0"></div><div class="dl" role="alertdialog" aria-modal="true"><h3 style="margin:0 0 6px">${esc(t)}</h3><p class="mu" style="margin:0 0 14px;font-size:14px">${esc(m)}</p><div class="btns"><button type="button" class="b2" data-y="0">Batal</button><button type="button" class="b1" data-y="1" style="background:${btnCol};color:#fff">${esc(btnT)}</button></div></div>`;d.className='on';
+ d.onclick=e=>{const y=e.target.closest('[data-y]');if(!y)return;d.className='';if(y.dataset.y==='1'){try{fn();save();render();toast('Selesai')}catch(x){toast('Gagal memproses. Cuba lagi.','err')}}}}
 const opts=l=>l.map(([v,t])=>`<option value="${v}">${esc(t)}</option>`).join('');
 const base=()=>[['cash','Tunai'],...S.acc.map(a=>['acc:'+a.id,a.name])];
 const fld=(l,n,v='',x='')=>`<label class="f">${l}<input name="${n}" value="${esc(v)}" ${x}></label>`;
@@ -512,7 +515,6 @@ function cycSheet(){const c=cfg(),[a,b]=range(month);sheet('Tetapan kitaran','<p
  if(s!==c.start){c.start=s;c.ov={};month=curKey()}
  else if(d.ov)c.ov[month]=d.ov;else delete c.ov[month]})}
 
-// --- Acara ---
 document.addEventListener('click',e=>{
  if(e.target.closest('[data-x]')){closeSh();return}
  const t=e.target.closest('[data-a]');if(!t)return;const id=t.dataset.id,a=t.dataset.a;
@@ -520,20 +522,22 @@ document.addEventListener('click',e=>{
  if(a==='tab'){tab=id;render();scrollTo(0,0)}
  else if(a==='sub'){sub=id;render()}
  else if(a==='txF'){txFilter=id;render()}
- else if(a==='addTx')txSheet();else if(a==='editTx')txSheet(T());
- else if(a==='addAcc')accSheet();else if(a==='editAcc')accSheet(A());
- else if(a==='addDeb')debSheet();else if(a==='editDeb')debSheet(D());else if(a==='pay')paySheet(D());
+ else if(a==='addTx')txSheet();else if(a==='editTx'){const x=T();if(x)txSheet(x)}
+ else if(a==='addAcc')accSheet();else if(a==='editAcc'){const x=A();if(x)accSheet(x)}
+ else if(a==='addDeb')debSheet();else if(a==='editDeb'){const x=D();if(x)debSheet(x)}else if(a==='pay'){const x=D();if(x)paySheet(x)}
  else if(a==='togStmt'){openStmt[id]=!openStmt[id];render()}
  else if(a==='sTab'){stmtTab[id]=t.dataset.v;render()}
- else if(a==='addStmt')addStmtSheet(D());
- else if(a==='actStmt'){const d=D(),st=(d.stmts||[]).find(x=>x.id===t.dataset.sid);if(st)actStmtSheet(d,st)}
+ else if(a==='addStmt'){const x=D();if(x)addStmtSheet(x)}
+ else if(a==='actStmt'){const x=D(),st=x&&(x.stmts||[]).find(y=>y.id===t.dataset.sid);if(x&&st)actStmtSheet(x,st)}
  else if(a==='bk')bkSheet();else if(a==='cyc')cycSheet();else if(a==='imp')impSheet();
- else if(a==='delTx'){const x=T();ask('Padam transaksi?',x.title+' ('+rm(x.amt)+')',()=>{apply(x,1);S.tx=S.tx.filter(y=>y!==x)})}
- else if(a==='delAcc')ask('Padam akaun?',A().name,()=>S.acc=S.acc.filter(x=>x.id!==id));
- else if(a==='delDeb')ask('Padam '+(KIND[D().kind]||'rekod').toLowerCase()+'?',D().name,()=>S.deb=S.deb.filter(x=>x.id!==id))});
+ else if(a==='rst')ask('Reset ke data sandaran?','Semua perubahan setempat akan diganti dengan data sandaran asal.',()=>{S=cleanState(INITIAL_DATA);month=curKey()},'Reset','var(--ac)');
+ else if(a==='delTx'){const x=T();if(x)ask('Padam transaksi?',x.title+' ('+rm(x.amt)+')',()=>{apply(x,1);S.tx=S.tx.filter(y=>y!==x)})}
+ else if(a==='delAcc'){const x=A();if(x)ask('Padam akaun?',x.name,()=>S.acc=S.acc.filter(y=>y.id!==id))}
+ else if(a==='delDeb'){const x=D();if(x)ask('Padam '+(KIND[x.kind]||'rekod').toLowerCase()+'?',x.name,()=>S.deb=S.deb.filter(y=>y.id!==id))}});
 document.addEventListener('change',e=>{if(e.target.id==='mo'&&e.target.value){month=e.target.value;render()}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeSh();$('#dlg').className=''}});
 render();
+})();
 </script>
 </body>
 </html>
