@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ms" data-theme="light">
+<html lang="ms">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -88,149 +88,24 @@ const r2=n=>Math.round((Number(n)||0)*100)/100;
 const rm=n=>'RM '+r2(n).toLocaleString('ms-MY',{minimumFractionDigits:2,maximumFractionDigits:2});
 const uid=()=>Math.random().toString(36).slice(2,9);
 const todayS=()=>new Date().toISOString().slice(0,10);
-const KIND={card:'Kad kredit',bnpl:'BNPL',loan:'Pinjaman'};
+const KIND={card:'Kad kredit',bnpl:'BNPL',loan:'Pinjaman',plan:'Pelan'};
 const ICO={home:'M3 11l9-8 9 8v10H3z',tx:'M4 6h16M4 12h16M4 18h10',acc:'M3 10h18M5 10v8M10 10v8M14 10v8M19 10v8M3 20h18M3 7l9-4 9 4',deb:'M3 7h18v12H3zM3 11h18',plus:'M12 5v14M5 12h14',edit:'M4 20h4L19 9l-4-4L4 16z',del:'M5 7h14M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3',chevR:'M9 6l6 6-6 6',chevD:'M6 9l6 6 6-6',chevU:'M18 15l-6-6-6 6'};
 const ic=(n,s=22)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICO[n]}"/></svg>`;
-
-function makeSeed(){
- return {
-  acc:[
-   {id:'p1new3a',name:'CIMB Bank',bal:10004.56},
-   {id:'r3g2imk',name:'Bank Islam',bal:206.41},
-   {id:'1sakf4b',name:'MAE Maybank',bal:611.79}
-  ],
-  deb:[
-   {id:'8xpd04w',kind:'card',name:'CIMB Platinum',bal:2301.3,limit:20000,due:'18',pay:0,stmt:'28'},
-   {id:'xnxhne4',kind:'card',name:'UOB Simple',bal:2241.32,limit:30000,due:'27',pay:0,stmt:'8'},
-   {id:'1xh8lzm',kind:'card',name:'Maybank Ikhwan',bal:1666.5,limit:8000,due:'26',pay:0,stmt:'7'},
-   {id:'u2dr2s4',kind:'card',name:'BSN Visa I',bal:12503.8,limit:20000,due:'28',pay:0,stmt:'8'},
-   {id:'q1n327f',kind:'bnpl',name:'TikTok Paylater',bal:114.82,limit:0,stmt:'',due:'10',pay:67.19,stmts:[
-    {id:'lcnawgq',due:'2027-01-10',amt:67.19,paid:false},
-    {id:'6oqzdh9',due:'2027-02-10',amt:28.19,paid:false},
-    {id:'cnbnqds',due:'2027-03-10',amt:9.74,paid:false},
-    {id:'ydemxda',due:'2027-04-10',amt:9.7,paid:false}
-   ]},
-   {id:'fflds5g',kind:'bnpl',name:'Spaylater',bal:1952.14,limit:0,stmt:'',due:'10',pay:737.52,stmts:[
-    {id:'gp0fg4h',due:'2027-01-10',amt:737.52,paid:false},
-    {id:'sc0jcqk',due:'2027-02-10',amt:616.83,paid:false},
-    {id:'zbi8pln',due:'2027-03-10',amt:594.61,paid:false},
-    {id:'ab3yyfq',due:'2027-03-10',amt:1.57,paid:false},
-    {id:'vb09znz',due:'2027-04-10',amt:1.61,paid:false}
-   ]},
-   {id:'2b7xv4o',kind:'bnpl',name:'Lazada PayLater',bal:82.17,limit:0,stmt:'',due:'25',pay:82.17,stmts:[
-    {id:'v8ca36l',due:'2026-12-25',amt:82.17,paid:false}
-   ]},
-   {id:'zzo3ifz',kind:'loan',name:'Kereta Axia',bal:15005,limit:0,stmt:'',due:'18',pay:285},
-   {id:'1mrbdyv',kind:'loan',name:'Rumah',bal:125548.53,limit:0,stmt:'',due:'5',pay:499.95}
-  ],
-  tx:[
-   {id:'bxurpfq',type:'income',amt:6246.54,title:'Gaji',cat:'Gaji',date:'2026-11-26',src:'acc:p1new3a',dst:''},
-   {id:'zomuj83',type:'expense',amt:50,title:'Topup SETEL',cat:'Topup',date:'2026-11-26',src:'deb:xnxhne4',dst:''},
-   {id:'oyb892s',type:'transfer',amt:550,title:'Bayar Rumah',cat:'Pindahan',date:'2026-11-26',src:'acc:p1new3a',dst:'acc:r3g2imk'},
-   {id:'r5t2sx1',type:'expense',amt:18.98,title:'KFC',cat:'Makanan',date:'2026-11-26',src:'deb:8xpd04w',dst:''},
-   {id:'qp8xuw3',type:'expense',amt:65.4,title:'Shopping kat Lotus',cat:'Shopping',date:'2026-11-26',src:'deb:8xpd04w',dst:''},
-   {id:'fp0umrg',type:'transfer',amt:1400,title:'Transfer MAE',cat:'Pindahan',date:'2026-11-26',src:'acc:p1new3a',dst:'acc:1sakf4b'},
-   {id:'yaqhsdk',type:'expense',amt:1000,title:'Nafkah',cat:'Nafkah',date:'2026-11-26',src:'acc:p1new3a',dst:''},
-   {id:'z1j29yq',type:'expense',amt:700,title:'Belanja Harith',cat:'Nafkah',date:'2026-11-26',src:'acc:p1new3a',dst:''},
-   {id:'myqp6se',type:'expense',amt:420,title:'Loan kereta Exora',cat:'Hutang',date:'2026-11-26',src:'acc:p1new3a',dst:''},
-   {id:'2jp988h',type:'expense',amt:10,title:'Kampung tv',cat:'Hiburan',date:'2026-11-26',src:'acc:p1new3a',dst:''},
-   {id:'cxcjvzb',type:'expense',amt:50,title:'KWSP Auto Debit',cat:'KWSP',date:'2026-11-27',src:'acc:p1new3a',dst:''},
-   {id:'ih46wjf',type:'expense',amt:30,title:'Sedekah',cat:'Sedekah',date:'2026-11-29',src:'acc:p1new3a',dst:''},
-   {id:'s1ra7tn',type:'income',amt:12000,title:'Easycash',cat:'Easycash',date:'2026-11-30',src:'acc:p1new3a',dst:''},
-   {id:'cdj347w',type:'income',amt:0.24,title:'Interest',cat:'Kadar Keuntungan',date:'2026-11-30',src:'acc:p1new3a',dst:''},
-   {id:'oq728md',type:'expense',amt:300,title:'Yuran Tadika',cat:'Persekolahan',date:'2026-12-01',src:'acc:p1new3a',dst:''},
-   {id:'h384nua',type:'income',amt:300,title:'Hutang di bayar',cat:'Hutang di bayar',date:'2026-12-01',src:'acc:p1new3a',dst:''},
-   {id:'rp40suz',type:'expense',amt:7,title:'Sarapan',cat:'Makanan',date:'2026-12-01',src:'acc:p1new3a',dst:''},
-   {id:'aa0oau5',type:'expense',amt:53,title:'Harith',cat:'Nafkah',date:'2026-12-03',src:'acc:p1new3a',dst:''},
-   {id:'jr0ah01',type:'expense',amt:42.5,title:'Sarapan',cat:'Makanan',date:'2026-12-03',src:'acc:p1new3a',dst:''},
-   {id:'fomp3b4',type:'expense',amt:100,title:'Deposit JiwaDamai',cat:'Kesihatan',date:'2026-12-05',src:'acc:p1new3a',dst:''},
-   {id:'10b3d8h',type:'expense',amt:12,title:'Makan makan Q',cat:'Makanan',date:'2026-12-06',src:'acc:p1new3a',dst:''},
-   {id:'qzrg9ss',type:'expense',amt:24,title:'Sarapan',cat:'Makanan',date:'2026-12-07',src:'acc:p1new3a',dst:''},
-   {id:'enonlpg',type:'expense',amt:27.9,title:'Makan tengahari',cat:'Makanan',date:'2026-12-07',src:'acc:p1new3a',dst:''},
-   {id:'is8lccm',type:'expense',amt:12,title:'Aicha',cat:'Makanan',date:'2026-12-07',src:'acc:p1new3a',dst:''},
-   {id:'uenzzuj',type:'transfer',amt:326.04,title:'Bayar TikTok Paylater',cat:'Bayaran hutang',date:'2026-12-07',src:'acc:p1new3a',dst:'deb:q1n327f'},
-   {id:'dc4oyfl',type:'expense',amt:55.47,title:'KFC',cat:'Makanan',date:'2026-12-08',src:'acc:p1new3a',dst:''},
-   {id:'2l6sl5y',type:'expense',amt:10,title:'VPN',cat:'Bil',date:'2026-12-09',src:'acc:p1new3a',dst:''},
-   {id:'i9isg4w',type:'expense',amt:4,title:'99 Speedmart',cat:'Makanan',date:'2026-11-27',src:'deb:8xpd04w',dst:''},
-   {id:'jhzmw1x',type:'expense',amt:72.24,title:"My mom's Chicken Rice",cat:'Makanan',date:'2026-11-27',src:'deb:8xpd04w',dst:''},
-   {id:'dc4c95k',type:'expense',amt:65.4,title:'Lotus Jenjarom',cat:'Shopping',date:'2026-11-28',src:'deb:8xpd04w',dst:''},
-   {id:'7y0zv4p',type:'expense',amt:18.98,title:'KFC',cat:'Makanan',date:'2026-11-28',src:'deb:8xpd04w',dst:''},
-   {id:'akfivpg',type:'income',amt:11,title:'Cash Rebate',cat:'Cash Rebate',date:'2026-11-29',src:'deb:8xpd04w',dst:''},
-   {id:'8z5jrdv',type:'income',amt:3,title:'Unlimited Cash Rebate',cat:'Cash Rebate',date:'2026-11-29',src:'deb:8xpd04w',dst:''},
-   {id:'zh2mkvy',type:'expense',amt:30,title:'Topup Digi',cat:'Topup',date:'2026-11-29',src:'deb:8xpd04w',dst:''},
-   {id:'r37ao3w',type:'expense',amt:4,title:'Roti at 99 Speedmart',cat:'Makanan',date:'2026-11-29',src:'deb:8xpd04w',dst:''},
-   {id:'ztjpl6f',type:'expense',amt:120,title:'Bayar JiwaDamai',cat:'Kesihatan',date:'2026-12-03',src:'deb:8xpd04w',dst:''},
-   {id:'ahyaokg',type:'expense',amt:122.25,title:'Shopping Mydin',cat:'Persekolahan',date:'2026-12-03',src:'deb:8xpd04w',dst:''},
-   {id:'mtyd05e',type:'expense',amt:300.35,title:'Shopping Mydin',cat:'Shopping',date:'2026-12-03',src:'deb:8xpd04w',dst:''},
-   {id:'1rnd1he',type:'expense',amt:18.98,title:'KFC',cat:'Makanan',date:'2026-12-03',src:'deb:8xpd04w',dst:''},
-   {id:'snxziz8',type:'expense',amt:22,title:'Minum',cat:'Minuman',date:'2026-12-03',src:'deb:8xpd04w',dst:''},
-   {id:'rfh1gsj',type:'expense',amt:69,title:'DIY',cat:'Shopping',date:'2026-12-03',src:'deb:8xpd04w',dst:''},
-   {id:'fk5upi3',type:'expense',amt:28,title:'Ubat Kolesterol All Day Pharmacy',cat:'Kesihatan',date:'2026-12-05',src:'deb:8xpd04w',dst:''},
-   {id:'etb0yuj',type:'expense',amt:15,title:'Ninso',cat:'Shopping',date:'2026-12-06',src:'deb:8xpd04w',dst:''},
-   {id:'hsdwslx',type:'expense',amt:33,title:'DIY',cat:'Shopping',date:'2026-12-06',src:'deb:8xpd04w',dst:''},
-   {id:'zoq6c83',type:'expense',amt:136.75,title:'Bil Internet Unifi',cat:'Bil',date:'2026-12-07',src:'deb:8xpd04w',dst:''},
-   {id:'hxu7068',type:'transfer',amt:878.46,title:'Bayar Spaylater',cat:'Bayaran hutang',date:'2026-12-07',src:'deb:8xpd04w',dst:'deb:fflds5g'},
-   {id:'gj53ua5',type:'expense',amt:12.75,title:'99 Speedmart',cat:'Makanan',date:'2026-12-08',src:'deb:8xpd04w',dst:''},
-   {id:'7v5sgi6',type:'expense',amt:167,title:'Kerepek Faxx',cat:'Makanan',date:'2026-12-07',src:'deb:8xpd04w',dst:''},
-   {id:'alapg8w',type:'expense',amt:290,title:'Bayaran JiwaDamai',cat:'Kesihatan',date:'2026-12-08',src:'deb:8xpd04w',dst:''},
-   {id:'uc7l4yu',type:'expense',amt:128.5,title:'AEON Shah Alam',cat:'Shopping',date:'2026-12-08',src:'deb:8xpd04w',dst:''},
-   {id:'34y56xp',type:'transfer',amt:285,title:'Bayar Kereta Axia',cat:'Bayaran hutang',date:'2026-11-30',src:'acc:1sakf4b',dst:'deb:zzo3ifz'},
-   {id:'bk95yo7',type:'income',amt:101,title:'Lina bayar duit kerepek',cat:'Hutang di bayar',date:'2026-12-10',src:'acc:p1new3a',dst:'',stmtId:''},
-   {id:'03dqvwo',type:'expense',amt:13,title:'Sarapan',cat:'Makanan',date:'2026-12-11',src:'acc:p1new3a',dst:'',stmtId:''},
-   {id:'le4ktrv',type:'expense',amt:833.25,title:'Bayar hutang',cat:'Hutang',date:'2026-12-11',src:'acc:1sakf4b',dst:'',stmtId:''},
-   {id:'g94em7w',type:'expense',amt:3.46,title:'Enchlist app',cat:'Aplikasi',date:'2026-12-12',src:'deb:8xpd04w',dst:'',stmtId:''},
-   {id:'6w0dki9',type:'expense',amt:25,title:'Bagi Harith',cat:'Nafkah',date:'2026-12-12',src:'acc:p1new3a',dst:'',stmtId:''},
-   {id:'1j5nmnz',type:'expense',amt:94,title:'Shopping Decathlon',cat:'Shopping',date:'2026-12-13',src:'deb:8xpd04w',dst:'',stmtId:''},
-   {id:'njjxj8z',type:'expense',amt:13,title:'Shopping Setia',cat:'Shopping',date:'2026-12-13',src:'deb:8xpd04w',dst:'',stmtId:''},
-   {id:'q7wtcy3',type:'expense',amt:27.5,title:'DIY shopping',cat:'Shopping',date:'2026-12-13',src:'deb:8xpd04w',dst:'',stmtId:''},
-   {id:'e717gov',type:'expense',amt:85,title:'Gunting Rambut',cat:'Kesihatan',date:'2026-12-13',src:'deb:8xpd04w',dst:'',stmtId:''},
-   {id:'pwdq5lk',type:'expense',amt:38.9,title:'MBG',cat:'Makanan',date:'2026-12-13',src:'deb:fflds5g',dst:'',stmtId:''},
-   {id:'ejauqoz',type:'expense',amt:148.2,title:'EcoShop',cat:'Shopping',date:'2026-12-13',src:'deb:8xpd04w',dst:'',stmtId:''},
-   {id:'jazh4tf',type:'expense',amt:35.4,title:'MarryBrown',cat:'Makanan',date:'2026-12-13',src:'deb:xnxhne4',dst:'',stmtId:''},
-   {id:'ys7anq4',type:'expense',amt:59,title:'Parkson beli kasut Sayang',cat:'Shopping',date:'2026-12-13',src:'deb:8xpd04w',dst:'',stmtId:''},
-   {id:'3itj6um',type:'expense',amt:94,title:'Decathlon',cat:'Shopping',date:'2026-12-13',src:'deb:8xpd04w',dst:'',stmtId:''},
-   {id:'zigg5zw',type:'expense',amt:2,title:'Parking',cat:'Parking',date:'2026-12-13',src:'acc:p1new3a',dst:'',stmtId:''},
-   {id:'nazx1z6',type:'expense',amt:22,title:'Pizza Domino',cat:'Makanan',date:'2026-12-14',src:'acc:p1new3a',dst:'',stmtId:''},
-   {id:'9jbp4kl',type:'expense',amt:50,title:'Sedekah',cat:'Sedekah',date:'2026-12-14',src:'acc:p1new3a',dst:'',stmtId:''},
-   {id:'vk1gxio',type:'transfer',amt:2722.8,title:'Bayar CIMB Platinum',cat:'Bayaran hutang',date:'2026-12-15',src:'acc:p1new3a',dst:'deb:8xpd04w',stmtId:''},
-   {id:'nls77a7',type:'expense',amt:10,title:'Tv kampung',cat:'Hiburan',date:'2026-12-15',src:'acc:p1new3a',dst:'',stmtId:''},
-   {id:'gx329hj',type:'expense',amt:20,title:'Harith',cat:'Nafkah',date:'2026-12-15',src:'acc:p1new3a',dst:'',stmtId:''}
-  ],
-  cfg:{start:26,ov:{}}
- };
-}
-
-let S=makeSeed(),tab='home',sub='card',month=new Date().toISOString().slice(0,7),tt;
+let S={acc:[],deb:[],tx:[]},tab='home',sub='card',month=new Date().toISOString().slice(0,7),tt;
 let openStmt={},stmtTab={};
 const pad=n=>String(n).padStart(2,'0');
 const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
-const cfg=()=>{
- if(!S.cfg||typeof S.cfg!=='object')S.cfg={};
- if(!S.cfg.start)S.cfg.start=26;
- if(!S.cfg.ov||typeof S.cfg.ov!=='object')S.cfg.ov={};
- return S.cfg;
-};
+const cfg=()=>S.cfg||(S.cfg={start:1,ov:{}});
 const nk=(k,d)=>{const[y,m]=k.split('-').map(Number),x=new Date(y,m-1+d,1);return x.getFullYear()+'-'+pad(x.getMonth()+1)};
 function range(k){const c=cfg(),s=c.start||1,[y,m]=k.split('-').map(Number),m0=m-1;
  const a=c.ov[k]||ymd(s===1?new Date(y,m0,1):new Date(y,m0-1,s)),nx=c.ov[nk(k,1)];let b;
  if(nx){const d=new Date(nx+'T00:00:00');d.setDate(d.getDate()-1);b=ymd(d)}else b=ymd(s===1?new Date(y,m0+1,0):new Date(y,m0,s-1));
  return [a,b]}
 function curKey(){const n=new Date(),t=ymd(n),k0=n.getFullYear()+'-'+pad(n.getMonth()+1);for(const d of [0,1,-1]){const k=nk(k0,d),[a,b]=range(k);if(t>=a&&t<=b)return k}return k0}
-
-try{
- const r=localStorage.getItem('pk1');
- if(r){
-  const p=JSON.parse(r);
-  if(p&&Array.isArray(p.acc)&&Array.isArray(p.deb)&&Array.isArray(p.tx)){
-   S=p;
-   cfg();
-  }
- }
-}catch(e){}
-try{month=curKey()}catch(e){try{localStorage.removeItem('pk1')}catch(_){}S=makeSeed();month=curKey()}
-
+try{const r=localStorage.getItem('pk1');if(r)S=JSON.parse(r)}catch(e){}
+month=curKey();
 const save=()=>{try{localStorage.setItem('pk1',JSON.stringify(S))}catch(e){}};
-const toast=(m,t='ok')=>{const e=$('#ts');if(!e)return;e.textContent=m;e.className='on '+t;clearTimeout(tt);tt=setTimeout(()=>{e.className=''},3000)};
+const toast=(m,t='ok')=>{const e=$('#ts');e.textContent=m;e.className='on '+t;clearTimeout(tt);tt=setTimeout(()=>e.className='',3000)};
 
 const MON_EN=['January','February','March','April','May','June','July','August','September','October','November','December'];
 const MON_SH=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -247,6 +122,7 @@ function syncBnpl(d){
  if(unp.length&&unp[0].due)d.due=String(parseInt(unp[0].due.split('-')[2],10)||d.due||'');
 }
 
+// --- Baki ---
 function adj(ref,a,dir){if(!ref||ref==='cash')return;const[k,id]=ref.split(':');const o=(k==='acc'?S.acc:S.deb).find(x=>x.id===id);if(!o)return;
  if(k==='acc')o.bal=r2(o.bal+(dir==='in'?a:-a));else o.bal=r2(dir==='out'?o.bal+a:Math.max(0,o.bal-a))}
 function apply(t,rev){const f=x=>rev?(x==='in'?'out':'in'):x,a=r2(t.amt);
@@ -262,6 +138,7 @@ function apply(t,rev){const f=x=>rev?(x==='in'?'out':'in'):x,a=r2(t.amt);
 const nm=r=>{if(!r||r==='cash')return 'Tunai';const[k,id]=r.split(':');const o=(k==='acc'?S.acc:S.deb).find(x=>x.id===id);return o?o.name:'(dipadam)'};
 const days=d=>{const n=new Date(),t=new Date(n.getFullYear(),n.getMonth(),n.getDate());const mk=(y,m)=>new Date(y,m,Math.min(+d||1,new Date(y,m+1,0).getDate()));let x=mk(t.getFullYear(),t.getMonth());if(x<t)x=mk(t.getFullYear(),t.getMonth()+1);return Math.round((x-t)/864e5)};
 
+// --- Paparan ---
 const cashOut=t=>{const s=t.src||'',d=t.dst||'';return (t.type==='expense'&&!s.startsWith('deb:'))||(t.type==='transfer'&&d.startsWith('deb:')&&!s.startsWith('deb:'))};
 const mtx=()=>{const[a,b]=range(month);return S.tx.filter(t=>(t.date||'')>=a&&(t.date||'')<=b).sort((x,y)=>(y.date||'').localeCompare(x.date||''))};
 const dm=s=>s.slice(8)+'/'+s.slice(5,7);
@@ -277,9 +154,9 @@ function donut(list){const ex={};list.filter(t=>t.type==='expense').forEach(t=>e
  const arcs=e.map(([n,v],i)=>{const l=v/tot*L,x=`<circle cx="50" cy="50" r="${R}" fill="none" stroke="${C[i]}" stroke-width="14" stroke-dasharray="${l} ${L-l}" stroke-dashoffset="${-off}"/>`;off+=l;return x}).join('');
  return `<div class="card"><h2>Belanja ikut kategori</h2><div style="display:flex;align-items:center;gap:16px;margin-top:12px"><svg viewBox="0 0 100 100" width="120" height="120" style="transform:rotate(-90deg);flex-shrink:0" role="img" aria-label="Carta donat perbelanjaan">${arcs}</svg><div class="legend">${e.map(([n,v],i)=>`<span><span style="min-width:0;overflow:hidden;text-overflow:ellipsis"><i class="dot" style="background:${C[i]}"></i>${esc(n)}</span><span class="mu">${Math.round(v/tot*100)}%</span></span>`).join('')}</div></div></div>`}
 function home(){
- if(!S.acc.length&&!S.deb.length&&!S.tx.length)return `<div class="card empty"><h2 style="color:var(--tx)">Selamat datang</h2><p>Mulakan dengan menambah akaun bank.</p><button class="btn" data-a="addAcc">Tambah akaun</button></div>`;
+ if(!S.acc.length&&!S.deb.length&&!S.tx.length)return `<div class="card empty"><h2 style="color:var(--tx)">Selamat datang</h2><p>Mulakan dengan menambah akaun bank, pulihkan data sandaran di tab Akaun, atau cuba data contoh.</p><div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn" data-a="addAcc">Tambah akaun</button><button class="btn" data-a="bk">Pulih sandaran</button><button class="btn" data-a="seed">Data contoh</button></div></div>`;
  const L=mtx(),inc=L.filter(t=>t.type==='income'&&!(t.src||'').startsWith('deb:')).reduce((s,t)=>s+t.amt,0),exp=L.filter(cashOut).reduce((s,t)=>s+t.amt,0);
- const bills=S.deb.filter(d=>d.bal>0&&d.due&&KIND[d.kind]).map(d=>({d,n:days(d.due)})).sort((a,b)=>a.n-b.n).slice(0,3);
+ const bills=S.deb.filter(d=>d.bal>0&&d.due&&d.kind!=='plan').map(d=>({d,n:days(d.due)})).sort((a,b)=>a.n-b.n).slice(0,3);
  return `<div class="card hero"><div class="mu">Baki bersih kitaran ini</div><div class="big">${rm(inc-exp)}</div><div class="two"><div><div class="mu">Masuk</div><b>${rm(inc)}</b></div><div><div class="mu">Keluar (tunai/bank)</div><b>${rm(exp)}</b></div></div></div>
  ${bills.length?`<div class="card"><h2>Bil akan datang</h2>${bills.map(({d,n})=>`<div class="row"><div><b>${esc(d.name)}</b><span class="mu">${rm(d.pay||d.bal)}</span></div><span class="pill ${n<=3?'r':n<=7?'a':''}">${n===0?'Hari ini':n+' hari'}</span></div>`).join('')}</div>`:''}
  ${donut(L)}
@@ -289,7 +166,7 @@ function txs(){const L=mtx();return `<h2 style="margin-bottom:10px">Transaksi</h
 function accs(){const T=S.acc.reduce((s,a)=>s+a.bal,0);
  return `<div class="top" style="margin:0 0 12px"><div><h2>Akaun</h2><span class="mu">Jumlah ${rm(T)}</span></div><button class="btn" data-a="addAcc">+ Akaun</button></div>
  ${S.acc.map(a=>`<div class="card"><div class="row" style="padding:0"><div><b>${esc(a.name)}</b><div class="big" style="font-size:28px;margin:6px 0 0">${rm(a.bal)}</div></div><div style="display:flex;gap:8px"><button class="ib" data-a="editAcc" data-id="${a.id}" aria-label="Edit akaun">${ic('edit',18)}</button><button class="ib d" data-a="delAcc" data-id="${a.id}" aria-label="Padam akaun">${ic('del',18)}</button></div></div></div>`).join('')||'<div class="empty">Belum ada akaun.</div>'}
- <div style="display:flex;flex-direction:column;align-items:flex-start;margin-top:6px"><button class="lnk" data-a="bk">Sandaran &amp; pulih data</button><button class="lnk" data-a="imp">Import data dari app lama</button><button class="lnk" data-a="rst">Muat semula data sandaran</button></div>`}
+ <div style="display:flex;flex-direction:column;align-items:flex-start;margin-top:6px"><button class="lnk" data-a="bk">Sandaran &amp; pulih data</button><button class="lnk" data-a="imp">Import data dari app lama</button></div>`}
 function cyc(d){const st=parseInt(d.stmt)||0;if(!st)return '<span class="mu" style="display:block;margin-top:6px">Tetapkan tarikh penyata (Edit) untuk lihat swipe kitaran.</span>';
  const n=new Date(),y=n.getFullYear(),m=n.getMonth(),[a,b]=n.getDate()<=st?[new Date(y,m-1,st+1),new Date(y,m,st)]:[new Date(y,m,st+1),new Date(y,m+1,st)];
  const A=ymd(a),B=ymd(b),s=S.tx.filter(t=>t.type==='expense'&&t.src==='deb:'+d.id&&t.date>=A&&t.date<=B).reduce((x,t)=>x+t.amt,0);
@@ -332,22 +209,22 @@ function bnplStmtBox(d){
  </div>`:''}`;
 }
 function debs(){
- const items=S.deb.filter(d=>KIND[d.kind]);
- const T=items.filter(d=>d.kind!=='plan'||d.includeInDebt!==false).reduce((s,d)=>s+d.bal,0);
- const L=items.filter(d=>d.kind===sub);
+ const T=S.deb.filter(d=>d.kind!=='plan'||d.includeInDebt!==false).reduce((s,d)=>s+d.bal,0);
+ const L=S.deb.filter(d=>d.kind===sub);
  return `<div class="card hero"><div class="mu">Jumlah hutang</div><div class="big" style="margin-bottom:0">${rm(T)}</div></div>
  <div class="seg">${Object.entries(KIND).map(([k,l])=>`<button class="${sub===k?'on':''}" data-a="sub" data-id="${k}">${l}</button>`).join('')}</div>
  ${sub==='bnpl'?bnplList(L):''}
  <div style="text-align:right;margin-bottom:10px"><button class="btn" data-a="addDeb">+ ${KIND[sub]}</button></div>
- ${L.map(d=>{const p=d.limit?Math.min(100,Math.round(d.bal/d.limit*100)):0;return `<div class="card"><div class="row" style="padding:0"><div><b>${esc(d.name)}</b><span class="mu">${d.due?'Due '+esc(d.due)+'hb':''}${d.pay?' · Bayaran bulanan '+rm(d.pay):''}</span></div><b class="neg" style="font-size:17px">${rm(d.bal)}</b></div>
+ ${L.map(d=>{const p=d.limit?Math.min(100,Math.round(d.bal/d.limit*100)):0;const meta=[d.planType||'',d.due?'Due '+d.due+'hb':'',d.pay?'Bayaran bulanan '+rm(d.pay):'',d.monthsLeft?d.monthsLeft+' bln':''].filter(Boolean).join(' · ');return `<div class="card"><div class="row" style="padding:0"><div><b>${esc(d.name)}</b><span class="mu">${esc(meta)}</span></div><b class="neg" style="font-size:17px">${rm(d.bal)}</b></div>
  ${d.limit?`<div class="bar"><i style="width:${p}%"></i></div><span class="mu">Limit digunakan ${p}% · baki limit ${rm(Math.max(0,d.limit-d.bal))}</span>`:''}${d.kind==='card'?cyc(d):''}${d.kind==='bnpl'?bnplStmtBox(d):''}
  <div class="row" style="border:0;padding:12px 0 0"><button class="btn" data-a="pay" data-id="${d.id}"${d.bal<=0?' disabled style="opacity:.45"':''}>${d.bal<=0?'Lunas':'Bayar'}</button><div style="display:flex;gap:8px"><button class="ib" data-a="editDeb" data-id="${d.id}" aria-label="Edit">${ic('edit',18)}</button><button class="ib d" data-a="delDeb" data-id="${d.id}" aria-label="Padam">${ic('del',18)}</button></div></div></div>`}).join('')||`<div class="empty">Belum ada ${KIND[sub].toLowerCase()}.</div>`}`}
 function render(){
- const sub0={home:'Ringkasan kewangan anda',tx:'Semua rekod',acc:'Duit anda',deb:'Kad, BNPL &amp; pinjaman'}[tab];
+ const sub0={home:'Ringkasan kewangan anda',tx:'Semua rekod',acc:'Duit anda',deb:'Kad, BNPL, pinjaman &amp; pelan'}[tab];
  $('#m').innerHTML=`<div class="top"><div><h1>Pantau Kewangan</h1>${tab==='home'||tab==='tx'?`<button class="lnk" data-a="cyc" style="min-height:32px;padding:0;text-align:left">${rl()} · Ubah</button>`:`<span class="mu">${sub0}</span>`}</div><input type="month" id="mo" value="${month}" aria-label="Pilih bulan"></div>`+({home,tx:txs,acc:accs,deb:debs}[tab])();
  const T=[['home','Utama'],['tx','Transaksi'],0,['acc','Akaun'],['deb','Hutang']];
  $('#nv').innerHTML=T.map(t=>t?`<button class="${tab===t[0]?'on':''}" data-a="tab" data-id="${t[0]}"${tab===t[0]?' aria-current="page"':''}>${ic(t[0])}${t[1]}</button>`:`<button class="fab" data-a="addTx" aria-label="Tambah transaksi">${ic('plus',26)}</button>`).join('')}
 
+// --- Sheet & dialog ---
 function sheet(title,html,ok,okT='Simpan'){const h=$('#sh');h.innerHTML=`<div class="bk" data-x></div><form class="sheet"><h3>${title}</h3>${html}<div class="btns"><button type="button" class="b2" data-x>Batal</button><button class="b1">${okT}</button></div></form>`;h.className='on';
  const f=h.querySelector('form');f.onsubmit=e=>{e.preventDefault();try{if(ok(Object.fromEntries(new FormData(f)))===false)return;save();h.className='';render()}catch(x){toast('Gagal menyimpan. Cuba lagi.','err')}};
  const first=f.querySelector('input:not([type=radio]),select');if(first&&innerWidth>600)first.focus();return f}
@@ -374,13 +251,13 @@ function txSheet(ed){
   apply(t)});
  const fill=(init)=>{
   const ty=f.type.value;
-  const ex=S.deb.filter(d=>d.kind!=='loan').map(d=>['deb:'+d.id,d.name+' (hutang)']);
+  const ex=S.deb.filter(d=>d.kind!=='loan'&&d.kind!=='plan').map(d=>['deb:'+d.id,d.name+' (hutang)']);
   const rb=S.deb.filter(d=>d.kind==='card').map(d=>['deb:'+d.id,d.name+' (rebat kad)']);
   if(ty==='expense')f.src.innerHTML=opts([...base(),...ex]);
   else if(ty==='income')f.src.innerHTML=opts([...base(),...rb]);
   else f.src.innerHTML=opts(base());
   if(init&&ed&&[...f.src.options].some(o=>o.value===ed.src))f.src.value=ed.src;
-  f.dst.innerHTML=opts(ty==='transfer'?[...base(),...S.deb.filter(d=>KIND[d.kind]).map(d=>['deb:'+d.id,d.name+' (bayar hutang)'])].filter(x=>x[0]!==f.src.value):[]);
+  f.dst.innerHTML=opts(ty==='transfer'?[...base(),...S.deb.map(d=>['deb:'+d.id,d.name+' (bayar hutang)'])].filter(x=>x[0]!==f.src.value):[]);
   if(init&&ed&&ed.dst&&[...f.dst.options].some(o=>o.value===ed.dst))f.dst.value=ed.dst;
   $('#ls').firstChild.textContent={expense:'Dibayar guna',income:'Masuk ke',transfer:'Dari'}[ty];
   $('#ld').hidden=ty!=='transfer';
@@ -395,14 +272,14 @@ function txSheet(ed){
   else if(e.target.name==='src'&&f.type.value==='income')f.cat.value=f.src.value.startsWith('deb:')?'Cash Rebate':'Gaji';
   else if(e.target.name==='src'&&f.type.value==='transfer'){
    const v=f.dst.value;
-   f.dst.innerHTML=opts([...base(),...S.deb.filter(d=>KIND[d.kind]).map(d=>['deb:'+d.id,d.name+' (bayar hutang)'])].filter(x=>x[0]!==f.src.value));
+   f.dst.innerHTML=opts([...base(),...S.deb.map(d=>['deb:'+d.id,d.name+' (bayar hutang)'])].filter(x=>x[0]!==f.src.value));
    if([...f.dst.options].some(o=>o.value===v))f.dst.value=v;
   }
  });
  fill(true)}
 function accSheet(a){sheet(a?'Kemaskini akaun':'Tambah akaun',fld('Nama bank / e-wallet','name',a?a.name:'','required placeholder="Cth: Maybank"')+fld('Baki semasa (RM)','bal',a?a.bal:'0','type="number" step="0.01" required inputmode="decimal"'),d=>{
  if(a){a.name=d.name.trim();a.bal=r2(d.bal)}else S.acc.push({id:uid(),name:d.name.trim(),bal:r2(d.bal)})})}
-function debSheet(x){const k=x?x.kind:sub;const f=sheet(x?'Kemaskini':'Tambah '+(KIND[k]||'hutang').toLowerCase(),`<label class="f">Jenis<select name="kind">${opts(Object.entries(KIND))}</select></label>`+fld('Nama','name',x?x.name:'','required placeholder="Cth: Maybank / SPayLater"')+fld('Baki hutang (RM)','bal',x?x.bal:'','type="number" step="0.01" required inputmode="decimal"')+`<div id="lm">${fld('Had limit (RM)','limit',x&&x.limit||'','type="number" step="0.01" inputmode="decimal"')}${fld('Tarikh penyata (hari dalam bulan)','stmt',x&&x.stmt||'','type="number" min="1" max="31"')}</div>`+fld('Tarikh due (hari dalam bulan)','due',x?x.due:'','type="number" min="1" max="31"')+fld('Bayaran bulanan (RM, pilihan)','pay',x?x.pay||'','type="number" step="0.01" inputmode="decimal"'),d=>{
+function debSheet(x){const k=x?x.kind:sub;const f=sheet(x?'Kemaskini':'Tambah '+KIND[k].toLowerCase(),`<label class="f">Jenis<select name="kind">${opts(Object.entries(KIND))}</select></label>`+fld('Nama','name',x?x.name:'','required placeholder="Cth: Maybank / SPayLater"')+fld('Baki hutang (RM)','bal',x?x.bal:'','type="number" step="0.01" required inputmode="decimal"')+`<div id="lm">${fld('Had limit (RM)','limit',x&&x.limit||'','type="number" step="0.01" inputmode="decimal"')}${fld('Tarikh penyata (hari dalam bulan)','stmt',x&&x.stmt||'','type="number" min="1" max="31"')}</div>`+fld('Tarikh due (hari dalam bulan)','due',x?x.due:'','type="number" min="1" max="31"')+fld('Bayaran bulanan (RM, pilihan)','pay',x?x.pay||'','type="number" step="0.01" inputmode="decimal"'),d=>{
   const o={kind:d.kind,name:d.name.trim(),bal:r2(d.bal),limit:d.kind==='card'?r2(d.limit):0,stmt:d.kind==='card'?d.stmt:'',due:d.due,pay:r2(d.pay)};
   if(x)Object.assign(x,o);else{S.deb.push({id:uid(),...o,stmts:d.kind==='bnpl'?[]:undefined});sub=d.kind}});
  f.kind.value=k;const t=()=>$('#lm').hidden=f.kind.value!=='card';f.kind.onchange=t;t()}
@@ -445,7 +322,7 @@ function actStmtSheet(d,st){
  $('#stDel').onclick=()=>{closeSh();ask('Padam penyata?',`${fm.mon} (${rm(st.amt)})`,()=>{d.stmts=d.stmts.filter(x=>x.id!==st.id);syncBnpl(d)})};
 }
 function bkSheet(){const f=sheet('Sandaran data',`<p class="mu">Salin teks ini dan simpan di tempat selamat. Untuk pulih, tampal teks sandaran dan tekan Pulih.</p><textarea name="j" aria-label="Data sandaran">${esc(JSON.stringify(S))}</textarea>`,d=>{
- const j=JSON.parse(d.j);if(!j.acc||!j.deb||!j.tx)throw 0;S=j;cfg()},'Pulih');}
+ const j=JSON.parse(d.j);if(!j.acc||!j.deb||!j.tx)throw 0;S=j;month=curKey();toast('Data dipulihkan')},'Pulih');}
 function conv(o){const n=x=>r2(x),M=r=>{if(!r||r==='cash')return 'cash';const i=r.indexOf('_');return (r.slice(0,i)==='acc'?'acc:':'deb:')+r.slice(i+1)},C=o.cards||[];
  return {acc:(o.accounts||[]).map(a=>({id:a.id,name:a.bankName||'Akaun',bal:n(a.balance)})),
  deb:[...C.map(c=>({id:c.id,kind:'card',name:c.bank,bal:n(c.currentBalance),limit:n(c.creditLimit),stmt:String(c.statementDay||''),due:String(c.dueDay||''),pay:0})),
@@ -455,7 +332,7 @@ function conv(o){const n=x=>r2(x),M=r=>{if(!r||r==='cash')return 'cash';const i=
  tx:(o.transactions||[]).map(t=>({id:t.id||uid(),type:t.type,amt:n(t.amount),title:t.title||'',cat:t.category||'Lain',date:t.date||todayS(),src:M(t.paymentMethod),dst:t.type==='transfer'?M(t.transferTo):''}))}}
 function impSheet(){sheet('Import data app lama','<p class="mu">Tampal teks daripada butang Eksport dalam app lama. Data semasa dalam app ini akan diganti.</p><textarea name="j" required aria-label="Data app lama" placeholder="Tampal di sini"></textarea>',d=>{
  let o;try{o=JSON.parse(d.j.trim())}catch(e){toast('Teks tidak sah. Salin semula dari app lama.','err');return false}
- if(o.acc&&o.deb&&o.tx){S=o;cfg();toast('Berjaya import sandaran');return}
+ if(o.acc&&o.deb&&o.tx){S=o;month=curKey();toast('Berjaya import sandaran');return}
  if(!o.transactions&&!o.accounts&&!o.cards){toast('Format tidak dikenali.','err');return false}
  const c0=cfg();S=conv(o);S.cfg=c0;toast('Berjaya import '+S.tx.length+' transaksi')},'Import')}
 function cycSheet(){const c=cfg(),[a,b]=range(month);sheet('Tetapan kitaran','<p class="mu">Kitaran semasa: '+dm(a)+' hingga '+dm(b)+'</p>'+fld('Kitaran bermula hari ke- (1 hingga 28)','start',c.start,'type="number" min="1" max="28" required inputmode="numeric"')+fld('Tarikh mula khas untuk kitaran ini (pilihan)','ov',c.ov[month]||'','type="date"')+'<p class="mu">Kosongkan untuk guna tarikh lalai. Kitaran sebelumnya akan tamat sehari sebelum tarikh mula khas.</p>',d=>{
@@ -463,24 +340,27 @@ function cycSheet(){const c=cfg(),[a,b]=range(month);sheet('Tetapan kitaran','<p
  if(d.ov&&d.ov>b){toast('Tarikh mula khas mesti sebelum tamat kitaran.','err');return false}
  if(s!==c.start){c.start=s;c.ov={};month=curKey()}
  else if(d.ov)c.ov[month]=d.ov;else delete c.ov[month]})}
-function resetSeed(){S=makeSeed();month=curKey();save();render();toast('Data sandaran dimuatkan')}
+function seed(){const m=month,A=uid(),B=uid(),C=uid(),D=uid(),E=uid();
+ S={acc:[{id:A,name:'Maybank',bal:3250},{id:B,name:'TNG eWallet',bal:120.5}],deb:[{id:C,kind:'card',name:'Kad CIMB',bal:850,limit:5000,stmt:'15',due:'5',pay:0},{id:D,kind:'bnpl',name:'SPayLater',bal:114.82,limit:0,due:'10',pay:67.19,stmts:[{id:uid(),due:'2027-01-10',amt:67.19,paid:false},{id:uid(),due:'2027-02-10',amt:28.19,paid:false}]},{id:E,kind:'loan',name:'Pinjaman Kereta',bal:14200,limit:0,due:'1',pay:640}],
+ tx:[{type:'income',amt:3200,title:'Gaji',cat:'Gaji',src:'acc:'+A,d:'01'},{type:'expense',amt:850,title:'Sewa bilik',cat:'Bil',src:'acc:'+A,d:'02'},{type:'expense',amt:46.5,title:'Pasar raya',cat:'Makanan',src:'acc:'+A,d:'03'},{type:'expense',amt:18,title:'Grab',cat:'Transport',src:'acc:'+B,d:'03'},{type:'expense',amt:62,title:'Makan malam',cat:'Makanan',src:'deb:'+C,d:'04'}].map(t=>({id:uid(),dst:'',date:m+'-'+t.d,...t}))};openStmt[D]=true;save();render()}
 
+// --- Acara ---
 document.addEventListener('click',e=>{
  if(e.target.closest('[data-x]')){closeSh();return}
  const t=e.target.closest('[data-a]');if(!t)return;const id=t.dataset.id,a=t.dataset.a;
  const A=()=>S.acc.find(x=>x.id===id),D=()=>S.deb.find(x=>x.id===id),T=()=>S.tx.find(x=>x.id===id);
  if(a==='tab'){tab=id;render();scrollTo(0,0)}else if(a==='sub'){sub=id;render()}
- else if(a==='addTx')txSheet();else if(a==='editTx'){const x=T();if(x)txSheet(x)}
- else if(a==='addAcc')accSheet();else if(a==='editAcc'){const x=A();if(x)accSheet(x)}
- else if(a==='addDeb')debSheet();else if(a==='editDeb'){const x=D();if(x)debSheet(x)}else if(a==='pay'){const x=D();if(x)paySheet(x)}
+ else if(a==='addTx')txSheet();else if(a==='editTx')txSheet(T());
+ else if(a==='addAcc')accSheet();else if(a==='editAcc')accSheet(A());
+ else if(a==='addDeb')debSheet();else if(a==='editDeb')debSheet(D());else if(a==='pay')paySheet(D());
  else if(a==='togStmt'){openStmt[id]=!openStmt[id];render()}
  else if(a==='sTab'){stmtTab[id]=t.dataset.v;render()}
- else if(a==='addStmt'){const x=D();if(x)addStmtSheet(x)}
- else if(a==='actStmt'){const x=D(),st=x&&(x.stmts||[]).find(y=>y.id===t.dataset.sid);if(x&&st)actStmtSheet(x,st)}
- else if(a==='bk')bkSheet();else if(a==='cyc')cycSheet();else if(a==='imp')impSheet();else if(a==='rst')resetSeed();
- else if(a==='delTx'){const x=T();if(x)ask('Padam transaksi?',x.title+' ('+rm(x.amt)+')',()=>{apply(x,1);S.tx=S.tx.filter(y=>y!==x)})}
- else if(a==='delAcc'){const x=A();if(x)ask('Padam akaun?',x.name,()=>S.acc=S.acc.filter(y=>y.id!==id))}
- else if(a==='delDeb'){const x=D();if(x)ask('Padam '+(KIND[x.kind]||'hutang').toLowerCase()+'?',x.name,()=>S.deb=S.deb.filter(y=>y.id!==id))}});
+ else if(a==='addStmt')addStmtSheet(D());
+ else if(a==='actStmt'){const d=D(),st=(d.stmts||[]).find(x=>x.id===t.dataset.sid);if(st)actStmtSheet(d,st)}
+ else if(a==='bk')bkSheet();else if(a==='cyc')cycSheet();else if(a==='imp')impSheet();else if(a==='seed')seed();
+ else if(a==='delTx'){const x=T();ask('Padam transaksi?',x.title+' ('+rm(x.amt)+')',()=>{apply(x,1);S.tx=S.tx.filter(y=>y!==x)})}
+ else if(a==='delAcc')ask('Padam akaun?',A().name,()=>S.acc=S.acc.filter(x=>x.id!==id));
+ else if(a==='delDeb')ask('Padam '+KIND[D().kind].toLowerCase()+'?',D().name,()=>S.deb=S.deb.filter(x=>x.id!==id))});
 document.addEventListener('change',e=>{if(e.target.id==='mo'&&e.target.value){month=e.target.value;render()}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeSh();$('#dlg').className=''}});
 render();
