@@ -27,15 +27,15 @@ input:focus,select:focus{outline:2px solid var(--ac);outline-offset:1px}
 .two{display:flex;gap:12px}.two>div{flex:1;min-width:0}
 .sec{display:flex;justify-content:space-between;align-items:center;margin:18px 0 6px}
 .lnk{background:none;border:0;color:var(--ac);font-weight:600;min-height:40px;padding:0 4px}
-.row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
-.row:first-child{border-top:0}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 0;border-top:none}
+.row:first-child{border-top:none}
 .row b{display:block;font-weight:600}.row>div:first-child{min-width:0;flex:1}
 .row .mu{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .grp-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 0 10px;border-bottom:1px solid var(--line)}
 .grp-date{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14.5px}
 .grp-cnt{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 7px;border-radius:99px;background:var(--in);color:var(--mu);font-size:11.5px;font-weight:700}
 .tx-title{display:block;font-weight:600;font-size:10px;line-height:1.3}
-.tx-sub{display:block;color:var(--mu);font-size:7px;line-height:1.3;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tx-sub{display:block;color:var(--mu);font-size:7px;line-height:1.3;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tx-amt{font-weight:700;display:block;font-size:10px;line-height:1.3;margin:0}
 .pos{color:var(--ac);font-weight:600}.neg{color:var(--rd);font-weight:600}
 .pill{padding:4px 10px;border-radius:99px;font-size:11.5px;font-weight:600;white-space:nowrap;background:var(--in)}
@@ -262,7 +262,7 @@ function groupedTxCards(list,act,compact){
     <span class="${totCls}" style="font-size:14px">${dayTot>0?'+':''}${rm(dayTot)}</span>
    </div>`;
   if(compact){
-   return `<div style="padding:8px 0;border-top:1px solid var(--line)">${head}${items.map(t=>txItem(t,act)).join('')}</div>`;
+   return `<div style="padding:6px 0;border-top:1px solid var(--line)">${head}${items.map(t=>txItem(t,act)).join('')}</div>`;
   }
   return `<div class="card">${head}${items.map(t=>txItem(t,act)).join('')}</div>`;
  }).join('');
