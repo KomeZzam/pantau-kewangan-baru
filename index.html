@@ -64,7 +64,11 @@ input:focus,select:focus{outline:2px solid var(--ac);outline-offset:1px}
 .stmt-item:active{background:var(--in)}
 .stmt-tog{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--in);border:0;border-radius:11px;padding:9px 13px;margin-top:8px;font-size:13px;font-weight:600;color:var(--tx)}
 .plan-card{background:var(--in);border-radius:12px;padding:10px 12px;margin-top:8px}
-.rel-tx-list{margin-top:8px;background:var(--in);border-radius:12px;padding:4px 12px}
+.rel-tx-list{margin-top:8px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.rel-flt{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+.rel-dates{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.rel-dates label{flex:1;font-size:11.5px;color:var(--mu)}
+.rel-dates input{padding:7px 9px;font-size:12.5px;margin-top:2px}
 .cyc-sub{padding:4px 0 0 10px;border-left:2px solid var(--line);margin-top:6px;display:flex;flex-direction:column;gap:4px}
 .cyc-sub div{display:flex;justify-content:space-between;font-size:12px;color:var(--mu)}
 nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:0 8px env(safe-area-inset-bottom,0px);z-index:5}
@@ -118,7 +122,7 @@ const ICO={
 const ic=(n,s=21)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICO[n]}"/></svg>`;
 
 let S={acc:[],deb:[],tx:[]},tab='home',sub='card',month='',tt,txFilter='all',txQuery='';
-let openStmt={},stmtTab={},openPlan={},openRelTx={};
+let openStmt={},stmtTab={},openPlan={},openRelTx={},relState={};
 const cfg=()=>S.cfg||(S.cfg={start:1,ov:{},theme:''});
 const nk=(k,d)=>{const[y,m]=k.split('-').map(Number),x=new Date(y,m-1+d,1);return x.getFullYear()+'-'+pad(x.getMonth()+1)};
 function range(k){const c=cfg(),s=c.start||1,[y,m]=k.split('-').map(Number),m0=m-1;
@@ -173,7 +177,26 @@ const activeCardPlans=cid=>cardPlans(cid).filter(p=>(Number(p.bal)||0)>0&&(Numbe
 const cardPlanBal=cid=>Number(cardPlans(cid).reduce((s,p)=>s+(Number(p.bal)||0),0).toFixed(2));
 const cardPlanMonthly=cid=>Number(activeCardPlans(cid).reduce((s,p)=>s+(Number(p.pay)||0),0).toFixed(2));
 const unassignedPlans=()=>S.deb.filter(x=>x&&x.kind==='plan'&&!isCardId(x.cardId));
-const relatedTx=ref=>S.tx.filter(t=>t&&(t.src===ref||t.dst===ref)).sort((x,y)=>(y.date||'').localeCompare(x.date||''));
+
+const getRelState=ref=>{
+ if(!relState[ref])relState[ref]={mode:'all',from:'',to:''};
+ return relState[ref];
+};
+function relatedTx(ref){
+ const st=getRelState(ref);
+ const [ca,cb]=range(month);
+ let from=st.from||'',to=st.to||'';
+ if(st.mode==='cycle'){from=ca;to=cb;}
+ return S.tx
+  .filter(t=>t&&(t.src===ref||t.dst===ref))
+  .filter(t=>{
+   const dt=t.date||'';
+   if(from&&dt<from)return false;
+   if(to&&dt>to)return false;
+   return true;
+  })
+  .sort((x,y)=>(y.date||'').localeCompare(x.date||''));
+}
 
 // --- Baki ---
 function adj(ref,a,dir){
@@ -221,8 +244,8 @@ function txItem(t,act){
  </div>`;
 }
 
-function groupedTxCards(list,act){
- if(!list.length)return '<div class="card"><div class="empty">Tiada transaksi untuk dipaparkan.</div></div>';
+function groupedTxCards(list,act,compact){
+ if(!list.length)return '<div class="'+(compact?'empty':'card empty')+'"><div'+(compact?'':' class="empty"')+'>Tiada transaksi untuk dipaparkan.</div></div>';
  const map=new Map();
  list.forEach(t=>{
   const dt=t.date||'Tanpa tarikh';
@@ -232,24 +255,41 @@ function groupedTxCards(list,act){
  return [...map.entries()].map(([dt,items])=>{
   const dayTot=items.reduce((sum,t)=>sum+(t.type==='income'?Number(t.amt||0):t.type==='expense'?-Number(t.amt||0):0),0);
   const totCls=dayTot>0?'pos':dayTot<0?'neg':'mu';
-  return `<div class="card">
-   <div class="grp-head">
+  const head=`<div class="grp-head">
     <div class="grp-date"><span>${esc(fmtGroupDate(dt))}</span><span class="grp-cnt">${items.length}</span></div>
-    <span class="${totCls}" style="font-size:14.5px">${dayTot>0?'+':''}${rm(dayTot)}</span>
-   </div>
-   ${items.map(t=>txItem(t,act)).join('')}
-  </div>`;
+    <span class="${totCls}" style="font-size:14px">${dayTot>0?'+':''}${rm(dayTot)}</span>
+   </div>`;
+  if(compact){
+   return `<div style="padding:8px 0;border-top:1px solid var(--line)">${head}${items.map(t=>txItem(t,act)).join('')}</div>`;
+  }
+  return `<div class="card">${head}${items.map(t=>txItem(t,act)).join('')}</div>`;
  }).join('');
 }
 
 function relTxBox(ref,label){
  const list=relatedTx(ref);
  const isOpen=!!openRelTx[ref];
+ const st=getRelState(ref);
+ const [ca,cb]=range(month);
+ const effFrom=st.mode==='cycle'?ca:(st.from||'');
+ const effTo=st.mode==='cycle'?cb:(st.to||'');
+ const hasDateFilter=!!(effFrom||effTo);
  return `<button type="button" class="stmt-tog" data-a="togRelTx" data-ref="${esc(ref)}" aria-expanded="${isOpen}">
-  <span>${esc(label)} (${list.length})</span>
+  <span>${esc(label)} (${list.length}${hasDateFilter?' ditapis':''})</span>
   ${ic(isOpen?'eyeOff':'eye',18)}
  </button>
- ${isOpen?`<div class="rel-tx-list">${list.length?list.map(t=>txItem(t,1)).join(''):'<div class="empty" style="padding:12px 4px">Tiada transaksi berkaitan.</div>'}</div>`:''}`;
+ ${isOpen?`<div class="rel-tx-list">
+  <div class="rel-flt">
+   <button type="button" class="chip ${st.mode==='all'&&!st.from&&!st.to?'on':''}" data-a="relMode" data-ref="${esc(ref)}" data-v="all">Semua</button>
+   <button type="button" class="chip ${st.mode==='cycle'?'on':''}" data-a="relMode" data-ref="${esc(ref)}" data-v="cycle">Kitaran (${dm(ca)}–${dm(cb)})</button>
+   ${(st.mode!=='all'||st.from||st.to)?`<button type="button" class="lnk" style="min-height:28px;font-size:12px" data-a="relReset" data-ref="${esc(ref)}">Reset</button>`:''}
+  </div>
+  <div class="rel-dates">
+   <label>Dari<input type="date" data-rel-from="${esc(ref)}" value="${esc(effFrom)}" aria-label="Dari tarikh"></label>
+   <label>Hingga<input type="date" data-rel-to="${esc(ref)}" value="${esc(effTo)}" aria-label="Hingga tarikh"></label>
+  </div>
+  ${groupedTxCards(list,1,1)}
+ </div>`:''}`;
 }
 
 function donut(list){const ex={};list.filter(t=>t.type==='expense').forEach(t=>ex[t.cat||'Lain']=(ex[t.cat||'Lain']||0)+Number(t.amt||0));
@@ -275,7 +315,7 @@ function home(){
  ${bills.length?`<div class="card"><h2>Bil akan datang</h2>${bills.map(({d,n})=>`<div class="row"><div><b>${esc(d.name)}</b><span class="mu">${rm(d.pay||d.bal)}</span></div><span class="pill ${n<=3?'r':n<=7?'a':''}">${n===0?'Hari ini':n+' hari'}</span></div>`).join('')}</div>`:''}
  ${donut(L)}
  <div class="sec"><h2>Terkini</h2><button class="lnk" data-a="tab" data-id="tx">Lihat semua</button></div>
- ${groupedTxCards(L.slice(0,4),0)}`}
+ ${groupedTxCards(L.slice(0,4),0,0)}`}
 
 function txs(){
  const all=mtx();
@@ -287,7 +327,7 @@ function txs(){
  </div>
  <div style="margin-bottom:12px"><input type="search" id="txQ" value="${esc(txQuery)}" placeholder="Cari tajuk, kategori atau akaun..." aria-label="Cari transaksi"></div>
  ${L.length?`<div class="mu" style="padding:0 4px 8px;display:flex;justify-content:space-between"><span>${L.length} rekod</span><span>Bersih: <b>${rm(sum)}</b></span></div>`:''}
- ${groupedTxCards(L,1)}`;
+ ${groupedTxCards(L,1,0)}`;
 }
 
 function accs(){const T=S.acc.reduce((s,a)=>s+Number(a.bal||0),0);
@@ -683,6 +723,8 @@ document.addEventListener('click',e=>{
  else if(a==='editPlan'){const p=D();if(p)planSheet(S.deb.find(x=>x.id===p.cardId),p)}
  else if(a==='togPlan'){openPlan[id]=!openPlan[id];render()}
  else if(a==='togRelTx'){const rf=t.dataset.ref;openRelTx[rf]=!openRelTx[rf];render()}
+ else if(a==='relMode'){const rf=t.dataset.ref,st=getRelState(rf);st.mode=t.dataset.v;if(st.mode==='cycle'){st.from='';st.to='';}render()}
+ else if(a==='relReset'){const rf=t.dataset.ref;relState[rf]={mode:'all',from:'',to:''};render()}
  else if(a==='pay'){const d=D();if(!d)return;const unp=d.kind==='bnpl'&&Array.isArray(d.stmts)?d.stmts.filter(s=>!s.paid).sort((x,y)=>(x.due||'').localeCompare(y.due||'')):[];paySheet(d,unp[0]||null)}
  else if(a==='planPaid'){const d=D();if(!d||d.kind!=='plan')return;const m=Math.max(0,parseInt(d.monthsLeft)||0);if(m<=0){toast('Ansuran sudah selesai.');return}d.monthsLeft=m-1;d.balManual=false;syncPlan(d);save();render();toast('1 bulan ditanda dibayar · limit kad dikemas kini')}
  else if(a==='togStmt'){openStmt[id]=!openStmt[id];render()}
@@ -694,7 +736,13 @@ document.addEventListener('click',e=>{
  else if(a==='delAcc'){const x=A();if(x)ask('Padam akaun?',x.name||'Akaun',()=>S.acc=S.acc.filter(y=>y!==x))}
  else if(a==='delDeb'){const x=D();if(x)ask('Padam '+(x.kind==='plan'?'ansuran':KIND[x.kind||'loan'].toLowerCase())+'?',x.name||'Item',()=>{if(x.kind==='card'){S.deb=S.deb.filter(y=>y.id!==id&&!(y.kind==='plan'&&y.cardId===id))}else{S.deb=S.deb.filter(y=>y.id!==id)}})}});
 document.addEventListener('input',e=>{if(e.target.id==='txQ'){txQuery=e.target.value;const pos=e.target.selectionStart;render();const el=$('#txQ');if(el){el.focus();el.setSelectionRange(pos,pos)}}});
-document.addEventListener('change',e=>{if(e.target.id==='mo'&&e.target.value){month=e.target.value;render()}});
+document.addEventListener('change',e=>{
+ if(e.target.id==='mo'&&e.target.value){month=e.target.value;render();return}
+ const rfFrom=e.target.dataset.relFrom;
+ if(rfFrom){const st=getRelState(rfFrom);st.mode='custom';st.from=e.target.value;render();return}
+ const rfTo=e.target.dataset.relTo;
+ if(rfTo){const st=getRelState(rfTo);st.mode='custom';st.to=e.target.value;render();return}
+});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeSh();$('#dlg').className=''}});
 render();
 </script>
