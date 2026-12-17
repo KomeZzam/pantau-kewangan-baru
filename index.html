@@ -158,10 +158,12 @@ function syncPlan(d){
  d.monthsLeft=m;d.pay=p;
  if(!d.balManual)d.bal=Number((m*p).toFixed(2));
 }
-const cardPlans=cid=>S.deb.filter(x=>x.kind==='plan'&&x.cardId===cid);
+const isCardId=cid=>!!cid&&S.deb.some(c=>c&&c.kind==='card'&&c.id===cid);
+const cardPlans=cid=>S.deb.filter(x=>x&&x.kind==='plan'&&x.cardId===cid);
 const activeCardPlans=cid=>cardPlans(cid).filter(p=>(Number(p.bal)||0)>0&&(Number(p.monthsLeft)||0)>0);
 const cardPlanBal=cid=>Number(cardPlans(cid).reduce((s,p)=>s+(Number(p.bal)||0),0).toFixed(2));
 const cardPlanMonthly=cid=>Number(activeCardPlans(cid).reduce((s,p)=>s+(Number(p.pay)||0),0).toFixed(2));
+const unassignedPlans=()=>S.deb.filter(x=>x&&x.kind==='plan'&&!isCardId(x.cardId));
 
 // --- Baki ---
 function adj(ref,a,dir){
@@ -299,6 +301,22 @@ function cardPlanBox(d){
  </div>`:''}`;
 }
 
+function unassignedBox(){
+ const list=unassignedPlans();
+ if(!list.length)return '';
+ return `<div class="card" style="border-color:var(--am)">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px">
+   <div><b class="pill a" style="display:inline-block;margin-bottom:4px">Perlu tetapkan kad</b><div class="mu">Ansuran lama yang belum dipautkan ke kad tertentu.</div></div>
+  </div>
+  ${list.map(p=>`<div class="plan-card">
+   <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+    <div><b>${esc(p.name)}</b><span class="mu">${rm(p.pay)}/bln · ${p.monthsLeft||0} bln · Baki ${rm(p.bal)}</span></div>
+    <button type="button" class="btn sm" data-a="editPlan" data-id="${esc(p.id)}">Pilih kad</button>
+   </div>
+  </div>`).join('')}
+ </div>`;
+}
+
 function bnplList(L){const rows=L.filter(d=>Number(d.pay)>0);
  if(!rows.length)return '';
  const sum=rows.reduce((s,d)=>s+Number(d.pay||0),0);
@@ -346,6 +364,7 @@ function debs(){
   </div>
  </div>
  <div class="seg">${Object.entries(KIND).map(([k,l])=>`<button class="${sub===k?'on':''}" data-a="sub" data-id="${k}">${l}</button>`).join('')}</div>
+ ${sub==='card'?unassignedBox():''}
  ${sub==='bnpl'?bnplList(L):''}
  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
   <span class="mu">${L.length} rekod ${KIND[sub].toLowerCase()}</span>
@@ -360,12 +379,13 @@ function debs(){
   const pInst=lim?Math.min(100-pCard,Math.round(instBal/lim*100)):0;
   const remLim=Math.max(0,lim-totalUsed);
   return `<div class="card">
-   <div class="row" style="padding:0">
-    <div><b>${esc(d.name)}</b><span class="mu">${d.due?'Due '+esc(d.due)+'hb':''}${d.pay?' · Bulanan '+rm(d.pay):''}${instBal>0?' · Termasuk ansuran '+rm(instBal):''}</span></div>
-    <div style="text-align:right">
-     <b class="neg" style="font-size:16.5px">${rm(totalUsed)}</b>
-     ${instBal>0?`<span class="mu" style="display:block;font-size:11.5px">Semasa ${rm(d.bal)}</span>`:''}
+   <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">
+    <div style="min-width:0;flex:1">
+     <b>${esc(d.name)}</b>
+     <span class="mu" style="display:block">${d.due?'Due '+esc(d.due)+'hb':''}${d.pay?' · Bulanan '+rm(d.pay):''}</span>
+     ${instBal>0?`<span class="mu" style="display:block;margin-top:2px">Semasa ${rm(d.bal)} · Ansuran ${rm(instBal)}</span>`:''}
     </div>
+    <b class="neg" style="font-size:16.5px;white-space:nowrap">${rm(totalUsed)}</b>
    </div>
    ${lim?`<div class="bar"><i style="width:${pCard}%"></i>${pInst>0?`<i class="inst" style="width:${pInst}%"></i>`:''}</div>
     <span class="mu">Limit digunakan ${p}% (${rm(totalUsed)}) · Baki limit ${rm(remLim)}</span>`:''}
@@ -469,7 +489,7 @@ function debSheet(x){const k=x?x.kind:sub;
  f.kind.value=k;const t=()=>$('#lm').hidden=f.kind.value!=='card';f.kind.onchange=t;t()}
 function planSheet(card,ed){
  const cards=S.deb.filter(d=>d.kind==='card');
- const selId=ed?ed.cardId:(card?card.id:(cards[0]?cards[0].id:''));
+ const selId=ed&&isCardId(ed.cardId)?ed.cardId:(card&&isCardId(card.id)?card.id:(cards[0]?cards[0].id:''));
  const f=sheet(ed?'Kemaskini ansuran kad':'Tambah ansuran kad',
   `<label class="f">Kad kredit<select name="cardId">${opts(cards.map(c=>[c.id,c.name]))}</select></label>`+
   `<label class="f">Jenis pelan<select name="planType">${opts(PTYPES.map(p=>[p,p]))}</select></label>`+
@@ -477,7 +497,7 @@ function planSheet(card,ed){
   fld('Bayaran bulanan (RM)','pay',ed&&ed.pay||'','type="number" step="0.01" min="0.01" required inputmode="decimal"')+
   fld('Bulan berbaki','monthsLeft',ed&&ed.monthsLeft!=null?ed.monthsLeft:'','type="number" min="0" step="1" required inputmode="numeric"')+
   fld('Baki ansuran (RM, kosongkan untuk auto kira)','bal',ed&&ed.balManual?ed.bal:'','type="number" step="0.01" inputmode="decimal"')+
-  `<p class="mu" style="margin:8px 0 0">Baki ansuran hanya terikat pada kad yang dipilih, menolak baki limit kad tersebut, dan masuk ke swipe penyata semasa kad berkenaan.</p>`,
+  `<p class="mu" style="margin:8px 0 0">Hanya dipaparkan &amp; dikira di bawah kad kredit yang dipilih.</p>`,
   d=>{
    const targetCard=S.deb.find(c=>c.id===d.cardId&&c.kind==='card');
    if(!targetCard){toast('Pilih kad kredit yang sah.','err');return false}
@@ -588,7 +608,7 @@ function cycSheet(){const c=cfg(),[a,b]=range(month);sheet('Tetapan kitaran','<p
  if(s!==c.start){c.start=s;c.ov={};month=curKey()}
  else if(d.ov)c.ov[month]=d.ov;else delete c.ov[month]})}
 function seed(){const m=month,c=cfg(),A=uid(),B=uid(),C=uid(),D=uid(),E=uid();
- S={cfg:c,acc:[{id:A,name:'Maybank',bal:3250},{id:B,name:'TNG eWallet',bal:120.5}],deb:[{id:C,kind:'card',name:'Kad CIMB',bal:850,limit:5000,stmt:'15',due:'5',pay:0},{id:uid(),kind:'plan',cardId:C,planType:'EPP',name:'EPP Telefon',pay:150,monthsLeft:6,bal:900,balManual:false,due:'5'},{id:D,kind:'bnpl',name:'SPayLater',bal:114.82,limit:0,due:'10',pay:67.19,stmts:[{id:uid(),due:'2027-01-10',amt:67.19,paid:false},{id:uid(),due:'2027-02-10',amt:28.19,paid:false},{id:uid(),due:'2027-03-10',amt:9.74,paid:false},{id:uid(),due:'2027-04-10',amt:9.70,paid:false}]},{id:E,kind:'loan',name:'Pinjaman Kereta',bal:14200,limit:0,due:'1',pay:640}],
+ S={cfg:c,acc:[{id:A,name:'Maybank',bal:3250},{id:B,name:'TNG eWallet',bal:120.5}],deb:[{id:C,kind:'card',name:'CIMB Platinum',bal:850,limit:5000,stmt:'15',due:'5',pay:0},{id:uid(),kind:'plan',cardId:C,planType:'EPP',name:'EPP Telefon',pay:150,monthsLeft:6,bal:900,balManual:false,due:'5'},{id:D,kind:'bnpl',name:'SPayLater',bal:114.82,limit:0,due:'10',pay:67.19,stmts:[{id:uid(),due:'2027-01-10',amt:67.19,paid:false},{id:uid(),due:'2027-02-10',amt:28.19,paid:false},{id:uid(),due:'2027-03-10',amt:9.74,paid:false},{id:uid(),due:'2027-04-10',amt:9.70,paid:false}]},{id:E,kind:'loan',name:'Pinjaman Kereta',bal:14200,limit:0,due:'1',pay:640}],
  tx:[{type:'income',amt:3200,title:'Gaji',cat:'Gaji',src:'acc:'+A,d:'01'},{type:'expense',amt:850,title:'Sewa bilik',cat:'Bil',src:'acc:'+A,d:'02'},{type:'expense',amt:46.5,title:'Pasar raya',cat:'Makanan',src:'acc:'+A,d:'03'},{type:'expense',amt:18,title:'Grab',cat:'Transport',src:'acc:'+B,d:'03'},{type:'expense',amt:62,title:'Makan malam',cat:'Makanan',src:'deb:'+C,d:'04'}].map(t=>({id:uid(),type:t.type,amt:t.amt,title:t.title,cat:t.cat,date:m+'-'+t.d,src:t.src,dst:'',stmtId:''}))};openStmt[D]=true;save();render()}
 
 // --- Acara ---
