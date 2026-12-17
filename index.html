@@ -31,7 +31,9 @@ input:focus,select:focus{outline:2px solid var(--ac);outline-offset:1px}
 .row:first-child{border-top:0}
 .row b{display:block;font-weight:600}.row>div:first-child{min-width:0;flex:1}
 .row .mu{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tx-date{display:block;color:var(--mu);font-size:12px;margin-top:3px}
+.grp-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 0 10px;border-bottom:1px solid var(--line)}
+.grp-date{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14.5px}
+.grp-cnt{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 7px;border-radius:99px;background:var(--in);color:var(--mu);font-size:11.5px;font-weight:700}
 .tx-amt{font-weight:700;display:block;font-size:15.5px;margin:2px 0}
 .pos{color:var(--ac);font-weight:600}.neg{color:var(--rd);font-weight:600}
 .pill{padding:4px 10px;border-radius:99px;font-size:11.5px;font-weight:600;white-space:nowrap;background:var(--in)}
@@ -108,8 +110,6 @@ const ICO={
  edit:'M4 20h4L19 9l-4-4L4 16z',
  del:'M5 7h14M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3',
  chevR:'M9 6l6 6-6 6',
- chevD:'M6 9l6 6 6-6',
- chevU:'M18 15l-6-6-6 6',
  eye:'M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z M12 9a3 3 0 100 6 3 3 0 000-6z',
  eyeOff:'M17.94 17.94A10.94 10.94 0 0112 19c-7 0-11-7-11-7a21.77 21.77 0 015.06-5.94M9.9 4.24A10.94 10.94 0 0112 5c7 0 11 7 11 7a21.86 21.86 0 01-2.16 3.19M14.12 14.12a3 3 0 11-4.24-4.24M1 1l22 22',
  sun:'M12 3v2M12 19v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M3 12h2M19 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41M12 8a4 4 0 100 8 4 4 0 000-8z',
@@ -147,6 +147,11 @@ function fmtStmt(dt){
  if(!dt)return {mon:'Penyata',due:''};
  const [y,m,d]=dt.split('-').map(Number);
  return {mon:MON_EN[(m||1)-1]||'Penyata',due:`Due: ${MON_SH[(m||1)-1]||''} ${d}, ${y}`};
+}
+function fmtGroupDate(dt){
+ if(!dt||dt.length<10)return dt||'Tanpa tarikh';
+ const [y,m,d]=dt.split('-').map(Number);
+ return `${d} ${MON_SH[(m||1)-1]||''}`;
 }
 function syncBnpl(d){
  if(!d||d.kind!=='bnpl'||!Array.isArray(d.stmts)||!d.stmts.length)return;
@@ -193,18 +198,50 @@ function apply(t,rev){
  }
 }
 const nm=r=>{if(!r||r==='cash')return 'Tunai';const[k,id]=r.split(':');const o=(k==='acc'?S.acc:S.deb).find(x=>x.id===id);return o?o.name:'(dipadam)'};
-const cardName=id=>{const c=S.deb.find(x=>x.id===id&&x.kind==='card');return c?c.name:''};
 const days=d=>{const n=new Date(),t=new Date(n.getFullYear(),n.getMonth(),n.getDate());const mk=(y,m)=>new Date(y,m,Math.min(+d||1,new Date(y,m+1,0).getDate()));let x=mk(t.getFullYear(),t.getMonth());if(x<t)x=mk(t.getFullYear(),t.getMonth()+1);return Math.round((x-t)/864e5)};
 
 // --- Paparan ---
 const cashOut=t=>{const s=t.src||'',d=t.dst||'';return (t.type==='expense'&&!s.startsWith('deb:'))||(t.type==='transfer'&&d.startsWith('deb:')&&!s.startsWith('deb:'))};
 const mtx=()=>{const[a,b]=range(month);return S.tx.filter(t=>(t.date||'')>=a&&(t.date||'')<=b).sort((x,y)=>(y.date||'').localeCompare(x.date||''))};
 const rl=()=>{const[a,b]=range(month);return dm(a)+' – '+dm(b)};
-function txRow(t,act){
+
+function txItem(t,act){
  const c=t.type==='income'?'pos':t.type==='expense'?'':'mu';
  const s=t.type==='income'?'+':t.type==='expense'?'-':'';
- return `<div class="row"><div><b>${esc(t.title)}</b><span class="tx-date">${esc(t.date)}</span><span class="tx-amt ${c}">${s}${rm(t.amt)}</span><span class="mu" style="display:block">${esc(t.cat)} · ${esc(nm(t.src))}${t.type==='transfer'?' → '+esc(nm(t.dst)):''}</span></div>${act?`<div style="display:flex;align-items:center;gap:6px"><button class="ib" data-a="editTx" data-id="${esc(t.id)}" aria-label="Edit transaksi">${ic('edit',18)}</button><button class="ib d" data-a="delTx" data-id="${esc(t.id)}" aria-label="Padam transaksi">${ic('del',18)}</button></div>`:''}</div>`
+ const via=nm(t.src)+(t.type==='transfer'?' → '+nm(t.dst):'');
+ return `<div class="row">
+  <div>
+   <b>${esc(t.title)}</b>
+   <span class="mu" style="display:block;margin-top:2px">● ${esc(via)}${t.cat?' · '+esc(t.cat):''}</span>
+  </div>
+  <div style="text-align:right;flex-shrink:0">
+   <span class="tx-amt ${c}" style="margin:0">${s}${rm(t.amt)}</span>
+  </div>
+  ${act?`<div style="display:flex;align-items:center;gap:6px"><button class="ib" data-a="editTx" data-id="${esc(t.id)}" aria-label="Edit transaksi">${ic('edit',17)}</button><button class="ib d" data-a="delTx" data-id="${esc(t.id)}" aria-label="Padam transaksi">${ic('del',17)}</button></div>`:''}
+ </div>`;
 }
+
+function groupedTxCards(list,act){
+ if(!list.length)return '<div class="card"><div class="empty">Tiada transaksi untuk dipaparkan.</div></div>';
+ const map=new Map();
+ list.forEach(t=>{
+  const dt=t.date||'Tanpa tarikh';
+  if(!map.has(dt))map.set(dt,[]);
+  map.get(dt).push(t);
+ });
+ return [...map.entries()].map(([dt,items])=>{
+  const dayTot=items.reduce((sum,t)=>sum+(t.type==='income'?Number(t.amt||0):t.type==='expense'?-Number(t.amt||0):0),0);
+  const totCls=dayTot>0?'pos':dayTot<0?'neg':'mu';
+  return `<div class="card">
+   <div class="grp-head">
+    <div class="grp-date"><span>${esc(fmtGroupDate(dt))}</span><span class="grp-cnt">${items.length}</span></div>
+    <span class="${totCls}" style="font-size:14.5px">${dayTot>0?'+':''}${rm(dayTot)}</span>
+   </div>
+   ${items.map(t=>txItem(t,act)).join('')}
+  </div>`;
+ }).join('');
+}
+
 function relTxBox(ref,label){
  const list=relatedTx(ref);
  const isOpen=!!openRelTx[ref];
@@ -212,13 +249,15 @@ function relTxBox(ref,label){
   <span>${esc(label)} (${list.length})</span>
   ${ic(isOpen?'eyeOff':'eye',18)}
  </button>
- ${isOpen?`<div class="rel-tx-list">${list.length?list.map(t=>txRow(t,1)).join(''):'<div class="empty" style="padding:12px 4px">Tiada transaksi berkaitan.</div>'}</div>`:''}`;
+ ${isOpen?`<div class="rel-tx-list">${list.length?list.map(t=>txItem(t,1)).join(''):'<div class="empty" style="padding:12px 4px">Tiada transaksi berkaitan.</div>'}</div>`:''}`;
 }
+
 function donut(list){const ex={};list.filter(t=>t.type==='expense').forEach(t=>ex[t.cat||'Lain']=(ex[t.cat||'Lain']||0)+Number(t.amt||0));
  const e=Object.entries(ex).sort((a,b)=>b[1]-a[1]).slice(0,5),tot=e.reduce((s,x)=>s+x[1],0);if(!tot)return '';
  const C=['#10b981','#3b82f6','#f59e0b','#ec4899','#8b5cf6'];let off=0;const R=38,L=2*Math.PI*R;
  const arcs=e.map(([n,v],i)=>{const l=v/tot*L,x=`<circle cx="50" cy="50" r="${R}" fill="none" stroke="${C[i]}" stroke-width="14" stroke-dasharray="${l} ${L-l}" stroke-dashoffset="${-off}"/>`;off+=l;return x}).join('');
  return `<div class="card"><h2>Belanja ikut kategori</h2><div style="display:flex;align-items:center;gap:16px;margin-top:12px"><svg viewBox="0 0 100 100" width="114" height="114" style="transform:rotate(-90deg);flex-shrink:0" role="img" aria-label="Carta donat perbelanjaan">${arcs}</svg><div class="legend">${e.map(([n,v],i)=>`<span><span style="min-width:0;overflow:hidden;text-overflow:ellipsis"><i class="dot" style="background:${C[i]}"></i>${esc(n)}</span><span class="mu">${rm(v)} (${Math.round(v/tot*100)}%)</span></span>`).join('')}</div></div></div>`}
+
 function home(){
  if(!S.acc.length&&!S.deb.length&&!S.tx.length)return `<div class="card empty"><h2 style="color:var(--tx)">Selamat datang</h2><p>Mulakan dengan menambah akaun bank, atau cuba dengan data contoh dahulu.</p><div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn" data-a="addAcc">Tambah akaun</button><button class="btn" data-a="seed">Data contoh</button></div></div>`;
  const L=mtx();
@@ -236,7 +275,8 @@ function home(){
  ${bills.length?`<div class="card"><h2>Bil akan datang</h2>${bills.map(({d,n})=>`<div class="row"><div><b>${esc(d.name)}</b><span class="mu">${rm(d.pay||d.bal)}</span></div><span class="pill ${n<=3?'r':n<=7?'a':''}">${n===0?'Hari ini':n+' hari'}</span></div>`).join('')}</div>`:''}
  ${donut(L)}
  <div class="sec"><h2>Terkini</h2><button class="lnk" data-a="tab" data-id="tx">Lihat semua</button></div>
- <div class="card">${L.slice(0,4).map(t=>txRow(t)).join('')||'<div class="empty">Tiada transaksi kitaran ini.</div>'}</div>`}
+ ${groupedTxCards(L.slice(0,4),0)}`}
+
 function txs(){
  const all=mtx();
  const q=txQuery.trim().toLowerCase();
@@ -246,8 +286,10 @@ function txs(){
   ${[['all','Semua'],['expense','Belanja'],['income','Masuk'],['transfer','Pindah']].map(([k,l])=>`<button class="${txFilter===k?'on':''}" data-a="txF" data-id="${k}">${l}</button>`).join('')}
  </div>
  <div style="margin-bottom:12px"><input type="search" id="txQ" value="${esc(txQuery)}" placeholder="Cari tajuk, kategori atau akaun..." aria-label="Cari transaksi"></div>
- <div class="card">${L.length?`<div class="mu" style="padding-bottom:8px;display:flex;justify-content:space-between"><span>${L.length} rekod</span><span>Bersih: <b>${rm(sum)}</b></span></div>`:''}${L.map(t=>txRow(t,1)).join('')||'<div class="empty">Tiada transaksi sepadan.</div>'}</div>`;
+ ${L.length?`<div class="mu" style="padding:0 4px 8px;display:flex;justify-content:space-between"><span>${L.length} rekod</span><span>Bersih: <b>${rm(sum)}</b></span></div>`:''}
+ ${groupedTxCards(L,1)}`;
 }
+
 function accs(){const T=S.acc.reduce((s,a)=>s+Number(a.bal||0),0);
  return `<div class="top" style="margin:0 0 12px"><div><h2>Akaun</h2><span class="mu">Jumlah ${rm(T)}</span></div><button class="btn" data-a="addAcc">+ Akaun</button></div>
  ${S.acc.map(a=>`<div class="card"><div class="row" style="padding:0"><div><b>${esc(a.name)}</b><div class="big" style="font-size:26px;margin:4px 0 0">${rm(a.bal)}</div></div><div style="display:flex;gap:8px"><button class="ib" data-a="editAcc" data-id="${esc(a.id)}" aria-label="Edit akaun">${ic('edit',18)}</button><button class="ib d" data-a="delAcc" data-id="${esc(a.id)}" aria-label="Padam akaun">${ic('del',18)}</button></div></div>${relTxBox('acc:'+a.id,'Transaksi akaun')}</div>`).join('')||'<div class="empty">Belum ada akaun.</div>'}
@@ -343,8 +385,8 @@ function bnplStmtBox(d){
  const curTab=stmtTab[d.id]||'unpaid';
  const list=curTab==='unpaid'?unp:paid;
  return `<button type="button" class="stmt-tog" data-a="togStmt" data-id="${esc(d.id)}" aria-expanded="${isOpen}">
-  <span>${isOpen?'Sorok penyata':'Lihat penyata'} (${unp.length} belum bayar)</span>
-  ${ic(isOpen?'chevU':'chevD',18)}
+  <span>Statements (${unp.length} belum bayar)</span>
+  ${ic(isOpen?'eyeOff':'eye',18)}
  </button>
  ${isOpen?`<div class="stmt-box">
   <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
