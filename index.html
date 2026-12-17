@@ -31,6 +31,7 @@ input:focus,select:focus{outline:2px solid var(--ac);outline-offset:1px}
 .row:first-child{border-top:0}
 .row b{display:block;font-weight:600}.row>div:first-child{min-width:0;flex:1}
 .row .mu{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tx-date{display:block;color:var(--mu);font-size:12px;margin-top:3px}
 .tx-amt{font-weight:700;display:block;font-size:15.5px;margin:2px 0}
 .pos{color:var(--ac);font-weight:600}.neg{color:var(--rd);font-weight:600}
 .pill{padding:4px 10px;border-radius:99px;font-size:11.5px;font-weight:600;white-space:nowrap;background:var(--in)}
@@ -59,8 +60,9 @@ input:focus,select:focus{outline:2px solid var(--ac);outline-offset:1px}
 .stmt-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 4px;border-top:1px solid var(--line);cursor:pointer;border-radius:8px}
 .stmt-item:first-of-type{border-top:0}
 .stmt-item:active{background:var(--in)}
-.stmt-tog{width:100%;display:flex;align-items:center;justify-content:space-between;background:var(--in);border:0;border-radius:11px;padding:9px 13px;margin-top:10px;font-size:13px;font-weight:600;color:var(--tx)}
+.stmt-tog{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--in);border:0;border-radius:11px;padding:9px 13px;margin-top:8px;font-size:13px;font-weight:600;color:var(--tx)}
 .plan-card{background:var(--in);border-radius:12px;padding:10px 12px;margin-top:8px}
+.rel-tx-list{margin-top:8px;background:var(--in);border-radius:12px;padding:4px 12px}
 .cyc-sub{padding:4px 0 0 10px;border-left:2px solid var(--line);margin-top:6px;display:flex;flex-direction:column;gap:4px}
 .cyc-sub div{display:flex;justify-content:space-between;font-size:12px;color:var(--mu)}
 nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:0 8px env(safe-area-inset-bottom,0px);z-index:5}
@@ -108,13 +110,15 @@ const ICO={
  chevR:'M9 6l6 6-6 6',
  chevD:'M6 9l6 6 6-6',
  chevU:'M18 15l-6-6-6 6',
+ eye:'M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z M12 9a3 3 0 100 6 3 3 0 000-6z',
+ eyeOff:'M17.94 17.94A10.94 10.94 0 0112 19c-7 0-11-7-11-7a21.77 21.77 0 015.06-5.94M9.9 4.24A10.94 10.94 0 0112 5c7 0 11 7 11 7a21.86 21.86 0 01-2.16 3.19M14.12 14.12a3 3 0 11-4.24-4.24M1 1l22 22',
  sun:'M12 3v2M12 19v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M3 12h2M19 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41M12 8a4 4 0 100 8 4 4 0 000-8z',
  moon:'M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z'
 };
 const ic=(n,s=21)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICO[n]}"/></svg>`;
 
 let S={acc:[],deb:[],tx:[]},tab='home',sub='card',month='',tt,txFilter='all',txQuery='';
-let openStmt={},stmtTab={},openPlan={};
+let openStmt={},stmtTab={},openPlan={},openRelTx={};
 const cfg=()=>S.cfg||(S.cfg={start:1,ov:{},theme:''});
 const nk=(k,d)=>{const[y,m]=k.split('-').map(Number),x=new Date(y,m-1+d,1);return x.getFullYear()+'-'+pad(x.getMonth()+1)};
 function range(k){const c=cfg(),s=c.start||1,[y,m]=k.split('-').map(Number),m0=m-1;
@@ -164,6 +168,7 @@ const activeCardPlans=cid=>cardPlans(cid).filter(p=>(Number(p.bal)||0)>0&&(Numbe
 const cardPlanBal=cid=>Number(cardPlans(cid).reduce((s,p)=>s+(Number(p.bal)||0),0).toFixed(2));
 const cardPlanMonthly=cid=>Number(activeCardPlans(cid).reduce((s,p)=>s+(Number(p.pay)||0),0).toFixed(2));
 const unassignedPlans=()=>S.deb.filter(x=>x&&x.kind==='plan'&&!isCardId(x.cardId));
+const relatedTx=ref=>S.tx.filter(t=>t&&(t.src===ref||t.dst===ref)).sort((x,y)=>(y.date||'').localeCompare(x.date||''));
 
 // --- Baki ---
 function adj(ref,a,dir){
@@ -198,7 +203,16 @@ const rl=()=>{const[a,b]=range(month);return dm(a)+' – '+dm(b)};
 function txRow(t,act){
  const c=t.type==='income'?'pos':t.type==='expense'?'':'mu';
  const s=t.type==='income'?'+':t.type==='expense'?'-':'';
- return `<div class="row"><div><b>${esc(t.title)}</b><span class="tx-amt ${c}">${s}${rm(t.amt)}</span><span class="mu" style="display:block">${esc(t.cat)} · ${esc(t.date)} · ${esc(nm(t.src))}${t.type==='transfer'?' → '+esc(nm(t.dst)):''}</span></div>${act?`<div style="display:flex;align-items:center;gap:6px"><button class="ib" data-a="editTx" data-id="${esc(t.id)}" aria-label="Edit transaksi">${ic('edit',18)}</button><button class="ib d" data-a="delTx" data-id="${esc(t.id)}" aria-label="Padam transaksi">${ic('del',18)}</button></div>`:''}</div>`
+ return `<div class="row"><div><b>${esc(t.title)}</b><span class="tx-date">${esc(t.date)}</span><span class="tx-amt ${c}">${s}${rm(t.amt)}</span><span class="mu" style="display:block">${esc(t.cat)} · ${esc(nm(t.src))}${t.type==='transfer'?' → '+esc(nm(t.dst)):''}</span></div>${act?`<div style="display:flex;align-items:center;gap:6px"><button class="ib" data-a="editTx" data-id="${esc(t.id)}" aria-label="Edit transaksi">${ic('edit',18)}</button><button class="ib d" data-a="delTx" data-id="${esc(t.id)}" aria-label="Padam transaksi">${ic('del',18)}</button></div>`:''}</div>`
+}
+function relTxBox(ref,label){
+ const list=relatedTx(ref);
+ const isOpen=!!openRelTx[ref];
+ return `<button type="button" class="stmt-tog" data-a="togRelTx" data-ref="${esc(ref)}" aria-expanded="${isOpen}">
+  <span>${esc(label)} (${list.length})</span>
+  ${ic(isOpen?'eyeOff':'eye',18)}
+ </button>
+ ${isOpen?`<div class="rel-tx-list">${list.length?list.map(t=>txRow(t,1)).join(''):'<div class="empty" style="padding:12px 4px">Tiada transaksi berkaitan.</div>'}</div>`:''}`;
 }
 function donut(list){const ex={};list.filter(t=>t.type==='expense').forEach(t=>ex[t.cat||'Lain']=(ex[t.cat||'Lain']||0)+Number(t.amt||0));
  const e=Object.entries(ex).sort((a,b)=>b[1]-a[1]).slice(0,5),tot=e.reduce((s,x)=>s+x[1],0);if(!tot)return '';
@@ -236,7 +250,7 @@ function txs(){
 }
 function accs(){const T=S.acc.reduce((s,a)=>s+Number(a.bal||0),0);
  return `<div class="top" style="margin:0 0 12px"><div><h2>Akaun</h2><span class="mu">Jumlah ${rm(T)}</span></div><button class="btn" data-a="addAcc">+ Akaun</button></div>
- ${S.acc.map(a=>`<div class="card"><div class="row" style="padding:0"><div><b>${esc(a.name)}</b><div class="big" style="font-size:26px;margin:4px 0 0">${rm(a.bal)}</div></div><div style="display:flex;gap:8px"><button class="ib" data-a="editAcc" data-id="${esc(a.id)}" aria-label="Edit akaun">${ic('edit',18)}</button><button class="ib d" data-a="delAcc" data-id="${esc(a.id)}" aria-label="Padam akaun">${ic('del',18)}</button></div></div></div>`).join('')||'<div class="empty">Belum ada akaun.</div>'}
+ ${S.acc.map(a=>`<div class="card"><div class="row" style="padding:0"><div><b>${esc(a.name)}</b><div class="big" style="font-size:26px;margin:4px 0 0">${rm(a.bal)}</div></div><div style="display:flex;gap:8px"><button class="ib" data-a="editAcc" data-id="${esc(a.id)}" aria-label="Edit akaun">${ic('edit',18)}</button><button class="ib d" data-a="delAcc" data-id="${esc(a.id)}" aria-label="Padam akaun">${ic('del',18)}</button></div></div>${relTxBox('acc:'+a.id,'Transaksi akaun')}</div>`).join('')||'<div class="empty">Belum ada akaun.</div>'}
  <div style="display:flex;flex-direction:column;align-items:flex-start;margin-top:6px"><button class="lnk" data-a="bk">Sandaran &amp; pulih data (.json)</button></div>`}
 const dm=s=>s.slice(8)+'/'+s.slice(5,7);
 
@@ -268,8 +282,8 @@ function cardPlanBox(d){
  const totPay=cardPlanMonthly(d.id);
  const isOpen=!!openPlan[d.id];
  return `<button type="button" class="stmt-tog" data-a="togPlan" data-id="${esc(d.id)}" aria-expanded="${isOpen}">
-  <span>${isOpen?'Sorok ansuran kad':'Lihat ansuran kad'} (${act.length} aktif${totBal>0?' · '+rm(totBal):''})</span>
-  ${ic(isOpen?'chevU':'chevD',18)}
+  <span>Ansuran kad (${act.length} aktif${totBal>0?' · '+rm(totBal):''})</span>
+  ${ic(isOpen?'eyeOff':'eye',18)}
  </button>
  ${isOpen?`<div class="stmt-box">
   <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
@@ -391,6 +405,7 @@ function debs(){
     <span class="mu">Limit digunakan ${p}% (${rm(totalUsed)}) · Baki limit ${rm(remLim)}</span>`:''}
    ${d.kind==='card'?cyc(d):''}
    ${d.kind==='card'?cardPlanBox(d):''}
+   ${d.kind==='card'?relTxBox('deb:'+d.id,'Transaksi kad'):''}
    ${d.kind==='bnpl'?bnplStmtBox(d):''}
    <div class="row" style="border:0;padding:12px 0 0">
     <button class="btn" data-a="pay" data-id="${esc(d.id)}"${Number(d.bal)<=0?' disabled style="opacity:.45"':''}>${Number(d.bal)<=0?'Lunas':'Bayar'}</button>
@@ -625,6 +640,7 @@ document.addEventListener('click',e=>{
  else if(a==='addPlan'){const c=D();if(c)planSheet(c)}
  else if(a==='editPlan'){const p=D();if(p)planSheet(S.deb.find(x=>x.id===p.cardId),p)}
  else if(a==='togPlan'){openPlan[id]=!openPlan[id];render()}
+ else if(a==='togRelTx'){const rf=t.dataset.ref;openRelTx[rf]=!openRelTx[rf];render()}
  else if(a==='pay'){const d=D();if(!d)return;const unp=d.kind==='bnpl'&&Array.isArray(d.stmts)?d.stmts.filter(s=>!s.paid).sort((x,y)=>(x.due||'').localeCompare(y.due||'')):[];paySheet(d,unp[0]||null)}
  else if(a==='planPaid'){const d=D();if(!d||d.kind!=='plan')return;const m=Math.max(0,parseInt(d.monthsLeft)||0);if(m<=0){toast('Ansuran sudah selesai.');return}d.monthsLeft=m-1;d.balManual=false;syncPlan(d);save();render();toast('1 bulan ditanda dibayar · limit kad dikemas kini')}
  else if(a==='togStmt'){openStmt[id]=!openStmt[id];render()}
